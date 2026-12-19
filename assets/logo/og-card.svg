@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="g1" x1="110" y1="40" x2="380" y2="480" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#7c5cff"/>
+    <stop offset="1" stop-color="#4dd6a9"/>
+  </linearGradient>
+    <linearGradient id="g2" x1="110" y1="40" x2="380" y2="480" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#4dd6a9"/>
+    <stop offset="1" stop-color="#7c5cff"/>
+  </linearGradient>
+    <radialGradient id="bgGlow" cx="0.7" cy="0.15" r="0.9">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#0b0d1a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#0b0d1a"/>
+  <rect width="1200" height="630" fill="url(#bgGlow)"/>
+  <g transform="translate(720,55) scale(0.98)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="g1" x1="110" y1="40" x2="380" y2="480" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#7c5cff"/>
+    <stop offset="1" stop-color="#4dd6a9"/>
+  </linearGradient>
+    <linearGradient id="gshield" x1="90" y1="90" x2="422" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#4dd6a9" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+  <path d="M 125.0 116.0 Q 256 64.0 387.0 116.0 L 421.0 148.0 Q 423.0 348.4 325.3 460.0 Q 256 486.0 186.7 460.0 Q 89.0 348.4 91.0 148.0 Z" fill="url(#gshield)" stroke="url(#g1)" stroke-width="14"/>
+  <path d="M 96 402 L 144 318" stroke="#dfe4ff" stroke-width="4" stroke-linecap="round" opacity="1.0"/>
+    <path d="M 192 402 L 144 318" stroke="#dfe4ff" stroke-width="4" stroke-linecap="round" opacity="1.0"/>
+    <path d="M 320 402 L 368 318" stroke="#dfe4ff" stroke-width="4" stroke-linecap="round" opacity="1.0"/>
+    <path d="M 416 402 L 368 318" stroke="#dfe4ff" stroke-width="4" stroke-linecap="round" opacity="1.0"/>
+    <path d="M 144 318 L 256 150" stroke="#dfe4ff" stroke-width="4" stroke-linecap="round" opacity="1.0"/>
+    <path d="M 368 318 L 256 150" stroke="#dfe4ff" stroke-width="4" stroke-linecap="round" opacity="1.0"/>
+    <circle cx="96" cy="402" r="13" fill="#7c5cff"/>
+    <circle cx="192" cy="402" r="13" fill="#7c5cff"/>
+    <circle cx="320" cy="402" r="13" fill="#7c5cff"/>
+    <circle cx="416" cy="402" r="13" fill="#7c5cff"/>
+    <circle cx="144" cy="318" r="13" fill="#5a3ff0"/>
+    <circle cx="368" cy="318" r="13" fill="#5a3ff0"/>
+    <circle cx="256" cy="150" r="31" fill="#4dd6a9" opacity="0.22"/>
+    <circle cx="256" cy="150" r="24" fill="#4dd6a9" opacity="0.28"/>
+    <circle cx="256" cy="150" r="17" fill="#4dd6a9"/>
+    <circle cx="256" cy="150" r="10" fill="#ffffff" opacity="0.85"/>
+</svg>
+  </g>
+  <text x="80" y="270" fill="#e8eaf6" font-family="'Segoe UI',Arial,sans-serif" font-size="84" font-weight="900" letter-spacing="4">Durabilis</text>
+  <text x="82" y="330" fill="#9aa0c3" font-family="'Segoe UI',Arial,sans-serif" font-size="30" font-weight="500" letter-spacing="1">Quantum-resistant BEP-20 on BNB Smart Chain</text>
+  <text x="82" y="384" font-family="'Segoe UI',Arial,sans-serif" font-size="24" font-weight="600" fill="#4dd6a9">BIP 363 · SHRINCS · 1,000,000,000 DURA fixed supply</text>
+  <rect x="80" y="420" width="330" height="56" rx="12" fill="none" stroke="url(#g2)" stroke-width="3"/>
+  <text x="245" y="456" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="22" font-weight="700" fill="#e8eaf6">PRESALE LIVE</text>
+</svg>

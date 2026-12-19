@@ -1,0 +1,12 @@
+{
+  "name": "durabilis-contracts",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pinned Solidity compiler for Durabilis contracts",
+  "devDependencies": {
+    "solc": "0.8.28"
+  },
+  "scripts": {
+    "compile:contracts": "python scripts/compile_contracts.py"
+  }
+}
