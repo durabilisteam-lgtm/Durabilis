@@ -322,7 +322,7 @@ footer { border-top: 1px solid var(--line); padding: 2.5rem 0 3rem; color: var(-
           <button class="btn" id="buy-btn">Contribute</button>
           <button class="btn ghost" id="claim-btn">Claim DURA</button>
         </div>
-        <p class="note">The 300,000,000 DURA presale ceiling includes the 12% bonus. Base rates decrease at each stage (so the DURA price rises); the bonus is available in all three stages to wallets with an active QuantumRegistry binding before claim. Minimum 0.01 BNB, maximum 2 BNB per wallet, 200 BNB hard cap. Claim opens after finalization.</p>
+        <p class="note">The 300,000,000 DURA presale ceiling includes the 12% bonus. Base rates decrease at each stage (so the DURA price rises); the bonus is available in all three stages only after independent SHRINCS verification is attested in QuantumRegistry. Minimum 0.01 BNB, maximum 2 BNB per wallet, 200 BNB hard cap. Claim opens after finalization.</p>
         <div id="tx-status"></div>
       </div>
     </div>
@@ -576,9 +576,9 @@ async function claim() {
   if (!provider) {
     if (demo.contributed <= 0) return setStatus('Nothing to claim yet (demo).', true);
     const dura = demo.purchased;
-    const bonus = demo.pqBound ? dura * 0.12 : 0;
+    const bonus = demo.pqVerified ? dura * 0.12 : 0;
     demo.claimed = true;
-    setStatus(`(Demo) Claimed ${fmt(dura + bonus)} DURA${demo.pqBound ? ' (incl. +12% PQ bonus)' : ''}.`);
+    setStatus(`(Demo) Claimed ${fmt(dura + bonus)} DURA${demo.pqVerified ? ' (incl. +12% PQ bonus)' : ''}.`);
     return;
   }
   await sendTx(CONFIG.presaleAddress, SEL.claim, '0x0');
