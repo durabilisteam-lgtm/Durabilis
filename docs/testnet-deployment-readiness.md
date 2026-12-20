@@ -12,15 +12,29 @@ This guide is for a controlled testnet deployment only. It is not authorization 
 
 ## Important security gate
 
-**Do not treat the current QuantumRegistry binding as proof of post-quantum key ownership.** The current `QuantumRegistry.bind(bytes)` implementation checks only that the supplied public-key byte string is 48 bytes long. It does not verify a SHRINCS signature or an authenticated challenge. Consequently, any address can register arbitrary 48-byte data and become `isBound`. Since the presale awards its 12% bonus based on `isBound`, the bonus eligibility mechanism is currently trivially forgeable.
+**A registry binding alone is not proof of post-quantum key ownership.** The
+`QuantumRegistry.bind(bytes)` function checks the 48-byte public-key size and
+stores the key; it does not verify a SHRINCS signature. The presale does not
+award its 12% bonus merely for being bound: `DurabilisPresale.claim()` checks
+`QuantumRegistry.isVerified()`.
 
-Before any public sale or any claim that registry binding proves PQ ownership:
-1. Design and implement an authenticated binding flow with a fresh, domain-separated challenge containing the owner address, registry address, chain ID, and nonce.
-2. Verify the SHRINCS proof in a trusted verifier or a carefully reviewed on-chain/off-chain authorization flow. Do not assume that storing a public key proves control of its private key.
-3. Add negative tests for forged keys, replayed challenges, wrong chain IDs, wrong registry addresses, and wrong signer addresses.
-4. Obtain an independent security review.
+The registry owner is a trusted attestor. The owner must independently verify
+the current v2 domain-separated SHRINCS challenge (including the wallet,
+registry address, nonce, and chain ID) before calling `setPQVerified()`.
+The contract does not perform SHRINCS verification on-chain. This is a
+centralized trust assumption, not trustless post-quantum verification.
 
-A testnet deployment may be used to exercise ordinary contract lifecycle behavior, but the current registry must be clearly labelled experimental and the PQ bonus must not be represented as secure.
+Before any public sale or any claim that the PQ bonus is trustlessly secured:
+1. Operate the verifier process with strict access controls and auditable logs.
+2. Verify the exact current challenge and public-key hash before each
+   `setPQVerified` attestation.
+3. Add and maintain negative tests for forged keys, replayed challenges,
+   wrong chain IDs, wrong registry addresses, and wrong signer addresses.
+4. Obtain an independent security review and multisig governance design.
+
+A testnet deployment may exercise ordinary contract lifecycle behavior. Treat
+the PQ attestor as a trusted experimental component and do not market the
+current flow as trustless or independently verified on-chain.
 
 ## Contract deployment order
 
@@ -36,7 +50,7 @@ Deploy the contracts in this order:
    - `opensAt` as a Unix timestamp
    - `closesAt` as a Unix timestamp
 
-The presale constructor makes the treasury addresses and schedule immutable. Confirm all addresses and timestamps before broadcasting the deployment transaction. Use a multisig for the treasury-safe in any production design.
+The presale constructor makes the treasury addresses and schedule immutable. Confirm all addresses and timestamps before broadcasting the deployment transaction. The currently selected testnet configuration uses the same existing treasury wallet for both immutable treasury parameters. This is not a multisig. Use a separately reviewed multisig for production.
 
 ## Local preparation
 
@@ -64,7 +78,7 @@ Confirm that the generated artifacts correspond to the exact source commit being
 Keep deployment settings outside source control. A deployment operator should configure:
 
 - `BSC_TESTNET_RPC_URL`: HTTPS JSON-RPC endpoint for chain ID 97
-- `DEPLOYER_PRIVATE_KEY`: testnet-only deployer key, supplied through a local secret manager or protected environment
+- For the Python deployment script only, `DEPLOYER_PRIVATE_KEY`: testnet-only deployer key, supplied through a local secret manager or protected environment. The MetaMask browser utility does not request or use a private key.
 - `TREASURY_ADDRESS`: testnet treasury address
 - `TREASURY_SAFE_ADDRESS`: testnet treasury-safe address
 - `PRESALE_OPENS_AT`: future Unix timestamp
@@ -125,4 +139,4 @@ A mainnet release requires, at minimum:
 - rehearsed deployment and recovery procedures;
 - a final, explicit production deployment approval.
 
-This repository currently documents a deployment order but does not yet provide a production-grade deployment script. Do not improvise constructor encoding or transaction signing for a live deployment.
+The repository includes a guarded MetaMask-based BNB Testnet deployment page at `website/testnet-deployer.html`. It is testnet-only and is not a production deployment tool. Do not use it for a live deployment.
