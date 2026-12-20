@@ -17,8 +17,8 @@ transaction signing and does not request a private key or recovery phrase.
   token funding transaction.
 - Confirm that the repository's `contracts/build/contracts.json` artifact
   matches the reviewed source commit.
-- Decide and approve the opening and closing timestamps before deployment.
-  These values are constructor-immutable.
+- Approved presale schedule (constructor-immutable): opens at `2027-02-01 00:00:00 UTC` and closes at `2027-05-02 00:00:00 UTC` (exactly 90 days).
+- For a computer set to Türkiye time (UTC+3), enter `2027-02-01 03:00` and `2027-05-02 03:00` in the local-time inputs. Confirm the computer timezone before deployment.
 - The selected testnet treasury and treasury-safe parameters are both set to
   `0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38`. This is one ordinary wallet
   address, not a multisig.
@@ -41,8 +41,10 @@ required.
 
 1. Connect MetaMask and confirm BNB Smart Chain Testnet (chain ID 97).
 2. Confirm the connected account matches the configured testnet deployer.
-3. Enter the approved opening and closing date/time in the computer's local
-   timezone. The page converts them to Unix timestamps.
+3. Confirm the approved schedule is prefilled: `2027-02-01 00:00 UTC` to
+   `2027-05-02 00:00 UTC` (90 days). On a Türkiye-time computer, the inputs
+   should display `2027-02-01 03:00` and `2027-05-02 03:00`. Verify the local
+   timezone and the UTC values in the confirmation dialog before approving.
 4. Review the immutable treasury destinations and schedule in the confirmation
    dialog.
 5. Approve each of the three deployment transactions in MetaMask:
