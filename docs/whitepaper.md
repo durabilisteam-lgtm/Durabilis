@@ -128,8 +128,18 @@ single integer-wei rate unit by dividing that base budget by 340 weighted
 BNB units (40×3 + 60×2 + 100×1), then applies stage multipliers of 3, 2 and 1.
 This produces approximately 2,363,445.378151 / 1,575,630.252101 /
 787,815.126050 base DURA per BNB. Thus each later stage has a higher BNB
-price per DURA. The allocation is a ceiling; any bonus not earned by a PQ-bound
-wallet remains undistributed.
+price per DURA. The approximate stage allocation at a fully subscribed 200 BNB
+raise is:
+
+| Stage | Base DURA | Maximum 12% bonus | Maximum total |
+|---|---:|---:|---:|
+| Stage 1 (40 BNB) | 94,537,815.126050 | 11,344,537.815126 | 105,882,352.941176 |
+| Stage 2 (60 BNB) | 94,537,815.126050 | 11,344,537.815126 | 105,882,352.941176 |
+| Stage 3 (100 BNB) | 78,781,512.605042 | 9,453,781.512605 | 88,235,294.117647 |
+| **Total** | **267,857,142.857142** | **32,142,857.142857** | **300,000,000** |
+
+The allocation is a ceiling; any bonus not earned by a PQ-bound wallet remains
+undistributed.
 
 ## 5. The presale in detail
 
