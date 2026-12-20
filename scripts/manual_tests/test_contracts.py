@@ -95,12 +95,12 @@ sk, pq_pk = kp
 assert len(pq_pk) == 48
 
 token_addr, token_abi = deploy('DurabilisToken', deployer, b'')
-registry_addr, registry_abi = deploy('QuantumRegistry', deployer, enc_addr(token_addr))
+registry_addr, registry_abi = deploy('QuantumRegistry', deployer, abi_encode(['address', 'address'], [token_addr, deployer]))
 
 # constructor(token, pqRegistry, treasury, treasurySafe, opensAt, closesAt)
 now = t.get_block_by_number('latest')['timestamp']
-ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
-                  [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+ctor = abi_encode(['address', 'address', 'address', 'address', 'address', 'uint64', 'uint64'],
+                  [token_addr, registry_addr, treasury, treasury, deployer, now, now + 3600])
 presale_addr, presale_abi = deploy('DurabilisPresale', deployer, ctor)
 
 # ---- 2) token basics ------------------------------------------------------
@@ -223,8 +223,8 @@ print('== success path: soft cap reached, finalize, claim ==')
 # A refund-enabled sale is permanently closed. Start a fresh sale instance
 # for the successful path, and fund its independent 300M allocation.
 now2 = t.get_block_by_number('latest')['timestamp']
-presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
-                           [token_addr, registry_addr, treasury, treasury, now2, now2 + 3600])
+presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'address', 'uint64', 'uint64'],
+                           [token_addr, registry_addr, treasury, treasury, deployer, now2, now2 + 3600])
 presale2_addr, presale2_abi = deploy('DurabilisPresale', deployer, presale2_ctor)
 call(token_addr, token_abi, 'transfer', [presale2_addr, 300_000_000 * 10**18], deployer)
 presale_addr, presale_abi = presale2_addr, presale2_abi
