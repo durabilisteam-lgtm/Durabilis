@@ -25,13 +25,14 @@ def test_state_store_round_trip_preserves_counter_and_exhaustion(state_store):
     )
 
     state_store.save(original)
+    saved_last_state_write = original.last_state_write
     restored = state_store.load()
 
     assert restored.version == original.version
     assert restored.state_ctr == original.state_ctr
     assert restored.exhausted is original.exhausted
     assert restored.last_signature_at == original.last_signature_at
-    assert restored.last_state_write == original.last_state_write
+    assert restored.last_state_write == saved_last_state_write
 
 
 def test_load_or_default_returns_fresh_state_when_file_is_missing(state_store):
