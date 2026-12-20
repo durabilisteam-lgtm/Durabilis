@@ -40,6 +40,13 @@ jobs:
         run: npm ci
       - name: Compile Solidity contracts
         run: python scripts/compile_contracts.py
+      - name: Upload compiled contract artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: durabilis-contract-artifacts
+          path: contracts/build/
+          if-no-files-found: error
+          retention-days: 7
       - name: Run portable Python tests
         run: python -m pytest -q
       - name: Run wallet keystore and SHRINCS state tests
