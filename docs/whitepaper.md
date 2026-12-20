@@ -92,12 +92,13 @@ string that verifiers ask the wallet to sign. The registry also exposes
 `isBound`, which the presale uses for its PQ bonus — the first token-launch
 incentive that rewards users for being quantum-ready.
 
-**Presale.** Three escalating price stages (2,400 / 3,000 / 3,750 DURA per
-BNB at 40/100/200 BNB cumulative thresholds), hard cap 200 BNB, soft cap 40
-BNB, per-wallet cap 2 BNB, minimum 0.01 BNB. If the soft cap is missed,
-contributions are refunded in full. Claims open at finalization; wallets with
-a bound PQ key receive a +12% bonus at claim — paid from the presale
-allocation, not inflation (supply is fixed).
+**Presale.** Three ascending-price stages use a 3:2:1 DURA-per-BNB rate ratio
+across cumulative BNB thresholds of 40/100/200 BNB. The 300,000,000 DURA
+presale allocation includes all potential 12% PQ bonuses. The 200 BNB hard
+cap, 40 BNB soft cap, 2 BNB per-wallet cap and 0.01 BNB minimum are unchanged.
+If the soft cap is missed, contributions are refunded in full. Claims open at
+finalization; an active QuantumRegistry binding at claim time qualifies the
+buyer for the 12% bonus. No inflation is created.
 
 **Wallet.** A hybrid dual-key wallet: one BIP 39 mnemonic derives both the
 secp256k1 key (BIP 32/44, standard EVM address) and the SHRINCS key
@@ -120,21 +121,28 @@ deployer for allocation. No inflation ever.
 | Team | 15% | 150,000,000 | 12-month cliff then linear vesting |
 | Reserve & PQ R&D | 10% | 100,000,000 | PQ library hardening, audits, BIP 363 tooling |
 
-The presale targets 40–200 BNB. At the stage-1 price of 2,400 DURA/BNB, a
-full 200 BNB raise distributes 25% of supply to the public; the +12% PQ
-bonus is paid from the same allocation pool (total presale outlay capped at
-300M including bonuses).
+The presale allocation is capped at 300,000,000 DURA (30% of supply),
+including the maximum possible 12% PQ bonus. The base-token budget is
+300,000,000 / 1.12 = 267,857,142.857142857 DURA. The contract derives a
+single integer-wei rate unit by dividing that base budget by 340 weighted
+BNB units (40×3 + 60×2 + 100×1), then applies stage multipliers of 3, 2 and 1.
+This produces approximately 2,363,445.378151 / 1,575,630.252101 /
+787,815.126050 base DURA per BNB. Thus each later stage has a higher BNB
+price per DURA. The allocation is a ceiling; any bonus not earned by a PQ-bound
+wallet remains undistributed.
 
 ## 5. The presale in detail
 
-- **Stages.** Contribution pricing walks the cumulative raise: BNB below the
-  40 BNB threshold buys at 2,400 DURA/BNB; the 40–100 BNB band at 3,000; the
-  100–200 BNB band at 3,750. The contract's `quote()` implements exact
-  boundary-crossing math (verified in tests); the website mirrors it.
-- **Cryptography as a first-class participant incentive.** Any wallet that
-  binds a BIP 363 public key in the QuantumRegistry before claiming gets the
-  +12% bonus — making quantum-readiness economically visible from the very
-  first day of the project.
+- **Stages.** Contribution pricing walks the cumulative raise: the first
+  40 BNB receives approximately 2,363,445.378151 base DURA/BNB; the next
+  60 BNB receives approximately 1,575,630.252101; the final 100 BNB receives
+  approximately 787,815.126050. The contract's `quote()` handles purchases
+  crossing a stage boundary. The website mirrors the same stage rates.
+- **Bonus and allocation ceiling.** Every contribution reserves its base DURA
+  plus a potential 12% bonus against the 300M presale ceiling. Only wallets
+  with an active QuantumRegistry binding at claim time receive the bonus.
+  The incentive is available in all three stages; it is not limited to an
+  early-buyer tier.
 - **Refunds.** If the soft cap (40 BNB) is missed, the owner enables
   refunds and every contributor can withdraw their full BNB — no fees, no
   burns, nothing confiscated.
