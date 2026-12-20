@@ -61,6 +61,8 @@ contract DurabilisPresale {
     //-------------------------------------------------------------------
     mapping(address => uint256) public contributedBnb;
     mapping(address => uint256) public purchasedDura;
+    /// Cumulative bonus reserved for each buyer, rounded once per wallet.
+    mapping(address => uint256) public bonusReserved;
     uint256 public totalRaised;
     /// Base DURA purchased, excluding PQ bonuses.
     uint256 public totalDuraSold;
@@ -98,6 +100,7 @@ contract DurabilisPresale {
     error NotOwner();
     error ZeroAddress();
     error PresaleAllocationExceeded();
+    error RefundsAlreadyEnabled();
 
     //-------------------------------------------------------------------
     // Constructor
@@ -137,9 +140,16 @@ contract DurabilisPresale {
         return 2; // flat out beyond the hard cap (unreachable if caps enforced)
     }
 
+    /// @notice Whether the full presale allocation is escrowed and available for claims.
+    function isFunded() public view returns (bool) {
+        return token.balanceOf(address(this)) >= PRESALE_ALLOCATION;
+    }
+
     /// @notice Whether the presale accepts contributions right now.
+    /// @dev The sale remains closed until the entire claim allocation is funded.
     function isOpen() public view returns (bool) {
-        return !finalized && !refundsEnabled && block.timestamp >= opensAt && block.timestamp < closesAt;
+        return !finalized && !refundsEnabled && block.timestamp >= opensAt
+            && block.timestamp < closesAt && isFunded();
     }
 
     /// @notice DURA quote for a BNB amount now (bonus excluded).
@@ -180,16 +190,19 @@ contract DurabilisPresale {
         uint256 dura = quote(bnb);
         if (dura == 0) revert ContributionTooSmall();
 
-        // Reserve the full potential bonus even if the buyer has not bound a
-        // PQ key yet. This keeps every possible claim within the 300M ceiling.
-        uint256 bonusReserve = (dura * PQ_BONUS_BPS) / 10_000;
-        uint256 commitment = dura + bonusReserve;
+        // Reserve the buyer's cumulative bonus delta. Rounding once per wallet
+        // guarantees the reserved amount is never smaller than the eventual claim.
+        uint256 newPurchased = purchasedDura[buyer] + dura;
+        uint256 newBonusReserve = (newPurchased * PQ_BONUS_BPS) / 10_000;
+        uint256 bonusReserveDelta = newBonusReserve - bonusReserved[buyer];
+        uint256 commitment = dura + bonusReserveDelta;
         if (totalDuraCommitted + commitment > PRESALE_ALLOCATION) {
             revert PresaleAllocationExceeded();
         }
 
         contributedBnb[buyer] += bnb;
-        purchasedDura[buyer] += dura;
+        purchasedDura[buyer] = newPurchased;
+        bonusReserved[buyer] = newBonusReserve;
         totalRaised += bnb;
         totalDuraSold += dura;
         totalDuraCommitted += commitment;
@@ -214,6 +227,7 @@ contract DurabilisPresale {
             bonus = (dura * PQ_BONUS_BPS) / 10_000;
         }
         purchasedDura[msg.sender] = 0;
+        bonusReserved[msg.sender] = 0;
         uint256 payout = dura + bonus;
         require(token.transfer(msg.sender, payout), "transfer failed");
         emit Claimed(msg.sender, payout, pq);
@@ -225,8 +239,14 @@ contract DurabilisPresale {
         if (!refundsEnabled) revert RefundsNotEnabled();
         uint256 bnb = contributedBnb[msg.sender];
         if (bnb == 0) revert NothingToRefund();
+        uint256 dura = purchasedDura[msg.sender];
+        uint256 reservedBonus = bonusReserved[msg.sender];
         contributedBnb[msg.sender] = 0;
         purchasedDura[msg.sender] = 0;
+        bonusReserved[msg.sender] = 0;
+        totalRaised -= bnb;
+        totalDuraSold -= dura;
+        totalDuraCommitted -= dura + reservedBonus;
         // Return the buyer's contribution minus the flat 5% presale fee? No:
         // refunds are made whole; the fee model was rejected in design review.
         (bool ok, ) = msg.sender.call{value: bnb}("");
@@ -242,6 +262,8 @@ contract DurabilisPresale {
     function enableRefunds() external {
         if (msg.sender != owner) revert NotOwner();
         if (finalized) revert AlreadyFinalized();
+        if (refundsEnabled) revert RefundsAlreadyEnabled();
+        if (block.timestamp < closesAt) revert PresaleClosed();
         if (totalRaised >= SOFT_CAP_BNB) revert SoftCapNotMet();
         refundsEnabled = true;
         emit RefundsEnabled();
