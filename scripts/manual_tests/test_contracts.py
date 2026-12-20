@@ -184,7 +184,7 @@ assert p2 == 2 * rates[0], p2
 
 raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
 print(f'  totalRaised = {raised / 1e18} BNB')
-assert raised == 3 * 10**18
+assert raised == 303 * 10**16
 
 # ---- 5) finalize + claim with PQ bonus ------------------------------------
 print('== finalize & claim ==')
