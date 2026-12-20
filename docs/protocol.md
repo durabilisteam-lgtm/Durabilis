@@ -91,8 +91,10 @@ owner, no mint, no pause, no blacklist. See `contracts/DurabilisToken.sol`.
 
 ## 6. Presale (DurabilisPresale)
 
-- 3 escalating stages: 2,400 / 3,000 / 3,750 DURA per BNB (thresholds at 40 /
-  100 / 200 BNB raised).
+- 3 ascending-price stages with decreasing DURA-per-BNB rates: approximately
+  2,363,445.378151 DURA/BNB for the first 40 BNB, 1,575,630.252101
+  DURA/BNB for the next 60 BNB, and 787,815.126050 DURA/BNB for the
+  final 100 BNB (thresholds at 40 / 100 / 200 BNB raised).
 - Hard cap 200 BNB, soft cap 40 BNB, min 0.01 BNB, max 2 BNB per wallet.
 - `contribute()` payable; `quote(bnb)` returns DURA at current stage pricing.
 - `finalize()` (owner, soft cap met, and either the close time reached or
