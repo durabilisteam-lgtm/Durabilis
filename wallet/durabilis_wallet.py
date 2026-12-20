@@ -164,15 +164,18 @@ class StateStore:
         return hmac.new(self.mac_key, payload, hashlib.sha256).hexdigest()
 
     def save(self, st: PQState):
-        payload = st.to_json().encode()
-        blob = json.dumps({'state': st.to_json(), 'mac': self._mac(payload)})
+        # Include the write timestamp in the authenticated payload before it
+        # is written, so the in-memory state and persisted state stay aligned.
+        st.last_state_write = time.time()
+        state_json = st.to_json()
+        payload = state_json.encode()
+        blob = json.dumps({'state': state_json, 'mac': self._mac(payload)})
         tmp = self.path + '.tmp'
         with open(tmp, 'w') as f:
             f.write(blob)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.path)  # atomic
-        st.last_state_write = time.time()
 
     def load(self):
         with open(self.path) as f:
