@@ -96,9 +96,12 @@ owner, no mint, no pause, no blacklist. See `contracts/DurabilisToken.sol`.
   100 / 200 BNB raised).
 - Hard cap 200 BNB, soft cap 40 BNB, min 0.01 BNB, max 2 BNB per wallet.
 - `contribute()` payable; `quote(bnb)` returns DURA at current stage pricing.
-- `finalize()` (owner, soft cap met) sweeps BNB to the treasury safe and
-  opens claims; `claim()` pays purchased DURA, +12% (bps 1200) extra if the
-  claimer `isBound` in the QuantumRegistry.
+- `finalize()` (owner, soft cap met, and either the close time reached or
+  hard cap reached) sweeps BNB to the treasury safe and opens claims;
+  `claim()` pays purchased DURA, +12% (bps 1200) extra if the claimer
+  `isBound` in the QuantumRegistry.
+- `enableRefunds()` is available only after the close time (or hard cap)
+  when the soft cap was missed.
 - `enableRefunds()` + `refund()` path when the soft cap is missed: full BNB
   refunds, `purchasedDura` zeroed.
 
