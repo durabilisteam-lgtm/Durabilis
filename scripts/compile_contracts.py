@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,21 +38,29 @@ def main() -> int:
             "outputSelection": {"*": {"*": ["abi", "evm.bytecode.object"], "": ["ast"]}},
         },
     }
-    proc = subprocess.run(
-        ["node", str(solc), "--standard-json"],
-        input=json.dumps(request), text=True, capture_output=True, cwd=ROOT,
-    )
+    # solc-js can truncate large standard-JSON output when stdout is a pipe.
+    # Redirect stdout to a temporary file so the complete compiler result is
+    # drained before it is parsed (the combined contract artifact exceeds 64 KB).
+    with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as compiler_stdout:
+        proc = subprocess.run(
+            ["node", str(solc), "--standard-json"],
+            input=json.dumps(request), text=True, stdout=compiler_stdout,
+            stderr=subprocess.PIPE, cwd=ROOT,
+        )
+        compiler_stdout.seek(0)
+        stdout_text = compiler_stdout.read()
+
     if proc.returncode:
-        print(proc.stderr or proc.stdout, file=sys.stderr)
+        print(proc.stderr or stdout_text, file=sys.stderr)
         return proc.returncode
 
     # solc-js may emit an informational line before its JSON document.
-    output_start = proc.stdout.find("{")
+    output_start = stdout_text.find("{")
     if output_start < 0:
         print("solc-js returned no JSON output", file=sys.stderr)
         print(proc.stderr, file=sys.stderr)
         return 3
-    result = json.loads(proc.stdout[output_start:])
+    result = json.loads(stdout_text[output_start:])
     errors = result.get("errors", [])
     for item in errors:
         severity = item.get("severity", "info").upper()
