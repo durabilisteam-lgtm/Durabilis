@@ -136,6 +136,17 @@ assert ok is True or ok == 1
 call(registry_addr, registry_abi, 'setPQVerified', [buyer, 1, keccak(pq_pk), True], deployer)
 assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 1
 
+# Key rotation invalidates the previous attestation and challenge signature.
+call(registry_addr, registry_abi, 'bind', [pq_pk], buyer)
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 0
+rotated_challenge = dec_str(view(registry_addr, registry_abi, 'challengeFor', [buyer]))
+assert not shrincs.shrincs_verify(rotated_challenge.encode(), sig, b'durabilis', pq_pk)
+rotated_sig = shrincs.shrincs_sign(rotated_challenge.encode(), b'durabilis', sk, None, None)
+assert not isinstance(rotated_sig, shrincs.Err)
+assert shrincs.shrincs_verify(rotated_challenge.encode(), rotated_sig, b'durabilis', pq_pk)
+call(registry_addr, registry_abi, 'setPQVerified', [buyer, 2, keccak(pq_pk), True], deployer)
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 1
+
 # ---- 4) presale: contributions across stages -------------------------------
 print('== presale ==')
 # Confirm the contract exposes strictly ascending unit prices (descending DURA rates).
