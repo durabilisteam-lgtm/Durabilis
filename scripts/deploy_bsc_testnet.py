@@ -84,8 +84,12 @@ def main() -> int:
 
     treasury = to_checksum_address(os.environ.get("TREASURY_ADDRESS", ""))
     treasury_safe = to_checksum_address(os.environ.get("TREASURY_SAFE_ADDRESS", ""))
-    if int(treasury, 16) == 0 or int(treasury_safe, 16) == 0:
-        raise SystemExit("TREASURY_ADDRESS and TREASURY_SAFE_ADDRESS must be nonzero addresses.")
+    admin_safe = to_checksum_address(os.environ.get("ADMIN_SAFE_ADDRESS", ""))
+    if int(treasury, 16) == 0 or int(treasury_safe, 16) == 0 or int(admin_safe, 16) == 0:
+        raise SystemExit("TREASURY_ADDRESS, TREASURY_SAFE_ADDRESS, and ADMIN_SAFE_ADDRESS must be nonzero addresses.")
+    admin_code = rpc.call("eth_getCode", [admin_safe, "latest"])
+    if admin_code in ("0x", "0x0"):
+        raise SystemExit("ADMIN_SAFE_ADDRESS must be a deployed multisig contract, not an EOA.")
 
     opens_at = int(os.environ.get("PRESALE_OPENS_AT", "0"))
     closes_at = int(os.environ.get("PRESALE_CLOSES_AT", "0"))
@@ -97,6 +101,7 @@ def main() -> int:
     print("Network: BNB Smart Chain Testnet (chain ID 97)")
     print(f"Treasury: {treasury}")
     print(f"Treasury safe: {treasury_safe}")
+    print(f"Admin multisig: {admin_safe}")
     print(f"Presale window: {opens_at} -> {closes_at}")
     print("Deployment order: DurabilisToken -> QuantumRegistry -> DurabilisPresale")
     print("Presale funding after verification: 300,000,000 DURA")
@@ -142,11 +147,11 @@ def main() -> int:
         return address
 
     token = deploy("DurabilisToken")
-    registry = deploy("QuantumRegistry", ["address"], [token])
+    registry = deploy("QuantumRegistry", ["address", "address"], [token, admin_safe])
     presale = deploy(
         "DurabilisPresale",
-        ["address", "address", "address", "address", "uint64", "uint64"],
-        [token, registry, treasury, treasury_safe, opens_at, closes_at],
+        ["address", "address", "address", "address", "address", "uint64", "uint64"],
+        [token, registry, treasury, treasury_safe, admin_safe, opens_at, closes_at],
     )
 
     # Verify immutable configuration before funding.
@@ -157,8 +162,8 @@ def main() -> int:
     assert call_uint(token, "totalSupply()") == 1_000_000_000 * 10**18
     assert call_uint(presale, "PRESALE_ALLOCATION()") == PRESALE_ALLOCATION
     assert call_uint(presale, "PQ_BONUS_BPS()") == 1200
-    assert call_uint(registry, "owner()") == int(account.address, 16)
-    assert call_uint(presale, "owner()") == int(account.address, 16)
+    assert call_uint(registry, "owner()") == int(admin_safe, 16)
+    assert call_uint(presale, "owner()") == int(admin_safe, 16)
 
     # Fund the exact allocation only after all deployment checks pass.
     transfer_data = selector("transfer(address,uint256)") + encode(
