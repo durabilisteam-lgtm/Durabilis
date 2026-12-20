@@ -121,6 +121,7 @@ call(registry_addr, registry_abi, 'bind', [pq_pk], buyer)
 bound = dec_uint(view(registry_addr, registry_abi, 'isBound', [buyer]))
 print('  buyer bound =', bool(bound))
 assert bound == 1
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 0
 challenge_raw = view(registry_addr, registry_abi, 'challengeFor', [buyer])
 chal_str = dec_str(challenge_raw)
 print('  challenge =', chal_str)
@@ -131,6 +132,9 @@ assert not isinstance(sig, shrincs.Err)
 ok = shrincs.shrincs_verify(chal_str.encode(), sig, b'durabilis', pq_pk)
 print('  SHRINCS signature on challenge verifies:', ok)
 assert ok is True or ok == 1
+# Registry owner attests only after the off-chain SHRINCS proof succeeds.
+call(registry_addr, registry_abi, 'setPQVerified', [buyer, True], deployer)
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 1
 
 # ---- 4) presale: contributions across stages -------------------------------
 print('== presale ==')
