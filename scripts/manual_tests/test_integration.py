@@ -126,6 +126,14 @@ print(f'totalRaised: {raised/1e18} BNB')
 assert raised == 41 * 10**18
 
 # ---- finalize & claim with PQ bonus ----------------------------------------------
+# Soft cap alone is insufficient: wait for the configured close time.
+try:
+    call(presale_addr, presale_abi, 'finalize', [], deployer)
+    raise AssertionError('finalize before close must revert below hard cap')
+except AssertionError as exc:
+    if 'must revert' in str(exc):
+        raise
+t.time_travel(now + 3601)
 call(presale_addr, presale_abi, 'finalize', [], deployer)
 bal0 = hex2int(view(token_addr, token_abi, 'balanceOf', [wallet_addr]))
 call(presale_addr, presale_abi, 'claim', [], wallet_addr)
