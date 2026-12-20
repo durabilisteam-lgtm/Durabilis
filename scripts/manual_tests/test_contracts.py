@@ -190,6 +190,17 @@ raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
 print(f'  totalRaised = {raised / 1e18} BNB (soft cap 40 met; includes buyer2 2 BNB)')
 assert raised == 44 * 10**18
 
+# Reaching the soft cap alone must not allow early finalization.
+try:
+    call(presale_addr, presale_abi, 'finalize', [], deployer)
+    raise AssertionError('finalize before close must revert below hard cap')
+except AssertionError as e:
+    if 'must revert' in str(e):
+        raise
+print('  early finalize correctly blocked before close')
+
+# Advance beyond the configured close time, then finalize.
+t.time_travel(now + 3601)
 treasury_before = t.get_balance(treasury)
 call(presale_addr, presale_abi, 'finalize', [], deployer)
 swept = t.get_balance(treasury) - treasury_before
