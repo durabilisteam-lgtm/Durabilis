@@ -1,7 +1,7 @@
 # Durabilis Protocol Specification
 
 Version 1.1 — Durabilis application-layer protocol on BNB Smart Chain.
-Status: experimental reference implementation; PQ verification is performed off-chain and attested by a trusted registry owner.
+Status: experimental reference implementation; PQ verification is performed off-chain and attested by a trusted registry administrator, preferably a multisig Safe.
 
 ## 1. Overview
 
@@ -49,7 +49,7 @@ challenge = "durabilis-pq-auth/v2/" ‖ hex(owner) ‖ "/" ‖ hex(registry) ‖
 ```
 
 - `isBound(address)` — indicates only that a 48-byte public key is registered; it is NOT proof of PQ-key ownership.
-- `setPQVerified(address, expectedNonce, expectedPkHash, bool)` — registry-owner attestation after an independent verifier has validated a SHRINCS signature over the current challenge.
+- `setPQVerified(address, expectedNonce, expectedPkHash, bool)` — registry-admin attestation after an independent verifier has validated a SHRINCS signature over the current challenge. The admin address is supplied at deployment and should be a multisig Safe.
 - `isVerified(address)` — integration point used by the presale for the +12% PQ bonus. Rebinding or unbinding clears verification.
 
 **Challenge semantics.** The nonce increments on every rebind, the registry address is included for domain separation, and the attestation checks the exact nonce and public-key hash to prevent stale-verification races. A recorded
@@ -63,9 +63,9 @@ context string `ctx = "durabilis"`.
 2. fetches `challengeFor(subject)`,
 3. asks the subject's wallet to `pq-sign` that exact string,
 4. verifies the SHRINCS signature against the pubkey with `ctx="durabilis"`,
-5. only after successful verification, calls `setPQVerified(subject, true)` from the registry owner account.
+5. only after successful verification, calls `setPQVerified(subject, expectedNonce, expectedPkHash, true)` through the registry-admin Safe.
 
-This is a trusted-attestor design, not trustless on-chain PQ verification. The registry owner can grant or revoke verification and is therefore a security-critical authority; production use requires multisig custody, a documented verifier process, independent review, and monitoring. The presale awards its bonus only to `isVerified` addresses.
+This is a trusted-attestor design, not trustless on-chain PQ verification. The registry admin can grant or revoke verification and is therefore a security-critical authority; deploy with a multisig Safe, a documented verifier process, independent review, and monitoring. The presale awards its bonus only to `isVerified` addresses.
 
 ## 4. Wallet PQ state management (BIP 363 state guide)
 
