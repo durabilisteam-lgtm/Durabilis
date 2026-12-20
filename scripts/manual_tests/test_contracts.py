@@ -145,6 +145,8 @@ call(presale_addr, presale_abi, 'contribute', [], buyer, value=1 * 10**18)
 p = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer]))
 print(f'  buyer purchased = {p / 1e18:,.6f} base DURA for 1 BNB (stage 1)')
 assert p == rates[0]
+committed = dec_uint(view(presale_addr, presale_abi, 'totalDuraCommitted'))
+assert committed == p + (p * 1200 // 10_000)
 
 # buyer2 contributes 2 BNB -> all at stage 1 (totalRaised was 1 BNB, cap 40)
 call(presale_addr, presale_abi, 'contribute', [], buyer2, value=2 * 10**18)
