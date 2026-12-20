@@ -14,7 +14,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from eth_abi import encode
+from eth_abi import decode, encode
 from eth_account import Account
 from eth_utils import keccak, to_checksum_address
 
@@ -91,6 +91,19 @@ def main() -> int:
     if admin_code in ("0x", "0x0"):
         raise SystemExit("ADMIN_SAFE_ADDRESS must be a deployed multisig contract, not an EOA.")
 
+    # Require a Gnosis Safe-compatible multisig with at least two owners
+    # and a threshold of at least two. Contract code alone is not sufficient.
+    safe_threshold_raw = rpc.call("eth_call", [{
+        "to": admin_safe, "data": "0x" + selector("getThreshold()").hex()
+    }, "latest"])
+    safe_owners_raw = rpc.call("eth_call", [{
+        "to": admin_safe, "data": "0x" + selector("getOwners()").hex()
+    }, "latest"])
+    safe_threshold = decode(["uint256"], bytes.fromhex(safe_threshold_raw[2:]))[0]
+    safe_owners = decode(["address[]"], bytes.fromhex(safe_owners_raw[2:]))[0]
+    if len(safe_owners) < 2 or safe_threshold < 2 or safe_threshold > len(safe_owners):
+        raise SystemExit("ADMIN_SAFE_ADDRESS must be a multisig with at least two owners and a valid threshold of 2 or more.")
+
     opens_at = int(os.environ.get("PRESALE_OPENS_AT", "0"))
     closes_at = int(os.environ.get("PRESALE_CLOSES_AT", "0"))
     now = int(time.time())
@@ -101,7 +114,7 @@ def main() -> int:
     print("Network: BNB Smart Chain Testnet (chain ID 97)")
     print(f"Treasury: {treasury}")
     print(f"Treasury safe: {treasury_safe}")
-    print(f"Admin multisig: {admin_safe}")
+    print(f"Admin multisig: {admin_safe} ({safe_threshold}-of-{len(safe_owners)})")
     print(f"Presale window: {opens_at} -> {closes_at}")
     print("Deployment order: DurabilisToken -> QuantumRegistry -> DurabilisPresale")
     print("Presale funding after verification: 300,000,000 DURA")
