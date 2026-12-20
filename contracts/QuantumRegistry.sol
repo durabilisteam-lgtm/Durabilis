@@ -97,9 +97,10 @@ contract QuantumRegistry {
 
     /// @notice Set only after an independent SHRINCS challenge verification.
     /// @dev The owner is an explicit trusted attestor; this contract does not verify SHRINCS.
-    function setPQVerified(address subject, bool verified) external {
+    function setPQVerified(address subject, uint64 expectedNonce, bytes32 expectedPkHash, bool verified) external {
         if (msg.sender != owner) revert NotOwner();
-        if (verified && (!bindings[subject].active || bindings[subject].pkHash == bytes32(0))) revert NotBound();
+        Binding storage b = bindings[subject];
+        if (!b.active || b.nonce != expectedNonce || b.pkHash != expectedPkHash) revert BindingChanged();
         pqVerified[subject] = verified;
         emit PQVerificationSet(subject, verified, msg.sender);
     }
@@ -130,8 +131,10 @@ contract QuantumRegistry {
     function challengeFor(address owner) external view returns (string memory) {
         Binding memory b = bindings[owner];
         return string.concat(
-            "durabilis-pq-auth/v1/",
+            "durabilis-pq-auth/v2/",
             _toAscii(owner),
+            "/",
+            _toAscii(address(this)),
             "/",
             _uint2str(b.nonce),
             "/",
@@ -175,4 +178,5 @@ contract QuantumRegistry {
     error NotBound();
     error NotOwner();
     error ZeroAddress();
+    error BindingChanged();
 }
