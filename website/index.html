@@ -479,7 +479,7 @@ async function connectWallet() {
     }
     $('connect-btn').textContent = account.slice(0, 6) + '…' + account.slice(-4);
     const configured = [CONFIG.tokenAddress, CONFIG.presaleAddress, CONFIG.registryAddress]
-      .every(a => ethers.isAddress(a) && a !== ethers.ZeroAddress);
+      .every(a => /^0x[a-fA-F0-9]{40}$/.test(a) && !/^0x0{40}$/i.test(a));
     if (!configured) {
       $("buy-btn").disabled = true;
       $("claim-btn").disabled = true;
