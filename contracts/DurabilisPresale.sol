@@ -72,7 +72,7 @@ contract DurabilisPresale {
     uint64 public closesAt;
     bool public finalized;
     bool public refundsEnabled;
-    address public owner;
+    address public immutable owner;
 
     //-------------------------------------------------------------------
     // Events
@@ -110,10 +110,12 @@ contract DurabilisPresale {
         IQuantumRegistry pqRegistry_,
         address treasury_,
         address payable treasurySafe_,
+        address owner_,
         uint64 opensAt_,
         uint64 closesAt_
     ) {
-        if (address(token_) == address(0) || treasury_ == address(0) || treasurySafe_ == address(0)) {
+        if (address(token_) == address(0) || treasury_ == address(0)
+            || treasurySafe_ == address(0) || owner_ == address(0)) {
             revert ZeroAddress();
         }
         if (closesAt_ <= opensAt_) revert NotOpened();
@@ -123,7 +125,7 @@ contract DurabilisPresale {
         treasurySafe = treasurySafe_;
         opensAt = opensAt_;
         closesAt = closesAt_;
-        owner = msg.sender;
+        owner = owner_;
         emit ScheduleSet(opensAt_, closesAt_);
     }
 
