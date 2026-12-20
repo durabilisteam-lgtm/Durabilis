@@ -139,7 +139,7 @@ contract DurabilisPresale {
 
     /// @notice Whether the presale accepts contributions right now.
     function isOpen() public view returns (bool) {
-        return !finalized && block.timestamp >= opensAt && block.timestamp < closesAt;
+        return !finalized && !refundsEnabled && block.timestamp >= opensAt && block.timestamp < closesAt;
     }
 
     /// @notice DURA quote for a BNB amount now (bonus excluded).
@@ -221,6 +221,7 @@ contract DurabilisPresale {
 
     /// @notice Refund if the soft cap was not met and refunds were enabled.
     function refund() external {
+        if (finalized) revert AlreadyFinalized();
         if (!refundsEnabled) revert RefundsNotEnabled();
         uint256 bnb = contributedBnb[msg.sender];
         if (bnb == 0) revert NothingToRefund();
