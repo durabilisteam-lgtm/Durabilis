@@ -283,7 +283,7 @@ footer { border-top: 1px solid var(--line); padding: 2.5rem 0 3rem; color: var(-
           <h3><span class="ic">◈</span> Presale economics</h3>
           <p style="margin-top:.4rem;">
             Hard cap <b style="color:var(--txt)">200 BNB</b> · soft cap <b style="color:var(--txt)">40 BNB</b> · per-wallet cap <b style="color:var(--txt)">2 BNB</b> · min <b style="color:var(--txt)">0.01 BNB</b>.<br><br>
-            Wallets that bind a BIP 363 PQ key before claiming receive a <b style="color:var(--gold)">+12% bonus</b> at claim — the first incentive structure in the industry that rewards users for being quantum-ready.<br><br>
+            Wallets with an independently verified SHRINCS authorization receive a <b style="color:var(--gold)">+12% bonus</b> at claim. Registering a public key alone does not qualify.<br><br>
             If the soft cap is missed, contributions are refunded in full; nothing is burned.
           </p>
         </div>
@@ -295,10 +295,10 @@ footer { border-top: 1px solid var(--line); padding: 2.5rem 0 3rem; color: var(-
   <section id="presale" class="alt">
     <div class="wrap">
       <h2>Presale</h2>
-      <p class="lead">Three escalating price stages. Contributions are on-chain via the audited DurabilisPresale contract on BNB Smart Chain; claims open immediately after finalization. Connect your wallet to buy.</p>
+      <p class="lead">Three ascending-price stages. This page is currently a preview: no live presale contract addresses are configured. Do not send funds. Testnet and mainnet deployments require separate verification and independent security review.</p>
       <div class="presale-box">
         <div class="presale-top">
-          <span class="badge-live"><span class="dot"></span> Presale open — <span id="stage-label">Stage 1</span></span>
+          <span class="badge-live"><span class="dot"></span> Preview only — <span id="stage-label">Stage 1</span></span>
           <button class="btn small" id="connect-btn">Connect Wallet</button>
         </div>
         <div class="stagebar">
@@ -398,7 +398,7 @@ const STAGE_RATES = CONFIG.stageRates;
 const STAGE_CAPS = CONFIG.stageCapsBnb;
 
 // ---- demo state (used when no wallet is connected) -----------------------
-const demo = { raised: 27.5, contributed: 0, purchased: 0, claimed: false, pqBound: false };
+const demo = { raised: 0, contributed: 0, purchased: 0, claimed: false, pqVerified: false };
 
 let account = null;
 let provider = null;
@@ -433,8 +433,8 @@ function updateQuote() {
   const bonus = base * CONFIG.pqBonusBps / 10000;
   $('quote-dura').textContent = base > 0 ? `${fmt(base)} DURA` : '— DURA';
   $('quote-bonus').textContent = base > 0
-    ? `Potential +12% PQ bonus: +${fmt(bonus)} DURA (active registry binding required before claim)`
-    : '12% PQ bonus available in all three stages for registry-bound wallets';
+    ? `Potential +12% PQ bonus: +${fmt(bonus)} DURA (independent SHRINCS verification required before claim)`
+    : '12% PQ bonus available in all stages after independent SHRINCS verification';
 }
 
 function updateStageUI() {
@@ -478,9 +478,23 @@ async function connectWallet() {
       alert(`Please switch your wallet to BNB Smart Chain (chain 56). Current: ${parseInt(chainId, 16)}`);
     }
     $('connect-btn').textContent = account.slice(0, 6) + '…' + account.slice(-4);
-    $('buy-btn').disabled = false;
-    $('claim-btn').disabled = false;
-    setStatus(`Wallet connected: ${account}`);
+    const configured = [CONFIG.tokenAddress, CONFIG.presaleAddress, CONFIG.registryAddress]
+      .every(a => ethers.isAddress(a) && a !== ethers.ZeroAddress);
+    if (!configured) {
+      $("buy-btn").disabled = true;
+      $("claim-btn").disabled = true;
+      setStatus("Preview only: contract addresses have not been configured. No transaction can be sent from this page.");
+      return;
+    }
+    if (chainId !== CONFIG.chainId) {
+      $("buy-btn").disabled = true;
+      $("claim-btn").disabled = true;
+      setStatus("Wrong network. Switch to BNB Smart Chain mainnet (chain 56) before using a verified deployment.", true);
+      return;
+    }
+    $("buy-btn").disabled = false;
+    $("claim-btn").disabled = false;
+    setStatus("Wallet connected: " + account);
   } catch (err) {
     setStatus('Connection failed: ' + err.message, true);
   }
