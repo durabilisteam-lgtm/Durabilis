@@ -111,8 +111,11 @@ assert ok in (True, 1)
 # ---- presale contribution from wallet -------------------------------------------
 call(presale_addr, presale_abi, 'contribute', [], wallet_addr, value=1 * 10**18)
 p = hex2int(view(presale_addr, presale_abi, 'purchasedDura', [wallet_addr]))
-print(f'wallet purchased: {p/1e18} DURA for 1 BNB (stage 1)')
-assert p == 2400 * 10**18
+stage1_rate = hex2int(view(presale_addr, presale_abi, 'stageRates', [0]))
+assert stage1_rate > hex2int(view(presale_addr, presale_abi, 'stageRates', [1]))
+assert hex2int(view(presale_addr, presale_abi, 'PRESALE_ALLOCATION')) == 300_000_000 * 10**18
+print(f'wallet purchased: {p/1e18:,.6f} base DURA for 1 BNB (stage 1)')
+assert p == stage1_rate
 
 # 20 whales fill to soft cap
 for i in range(20):
@@ -139,8 +142,8 @@ bal0 = hex2int(view(token_addr, token_abi, 'balanceOf', [wallet_addr]))
 call(presale_addr, presale_abi, 'claim', [], wallet_addr)
 bal1 = hex2int(view(token_addr, token_abi, 'balanceOf', [wallet_addr]))
 got = bal1 - bal0
-print(f'wallet claimed: {got/1e18:,.0f} DURA (2400 + 12% PQ bonus = 2688)')
-assert got == 2400 * 10**18 * 112 // 100, got
+print(f'wallet claimed: {got/1e18:,.6f} DURA (stage-1 base + 12% PQ bonus)')
+assert got == stage1_rate * 112 // 100, got
 
 print()
 print('FULL-STACK INTEGRATION TEST PASSED')

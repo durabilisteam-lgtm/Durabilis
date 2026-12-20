@@ -134,17 +134,25 @@ assert ok is True or ok == 1
 
 # ---- 4) presale: contributions across stages -------------------------------
 print('== presale ==')
-# buyer (bound) contributes 1 BNB -> stage 1 (2400 DURA/BNB)
+# Confirm the contract exposes strictly ascending unit prices (descending DURA rates).
+rates = [dec_uint(view(presale_addr, presale_abi, 'stageRates', [i])) for i in range(3)]
+assert rates[0] > rates[1] > rates[2], rates
+assert dec_uint(view(presale_addr, presale_abi, 'PRESALE_ALLOCATION')) == 300_000_000 * 10**18
+assert dec_uint(view(presale_addr, presale_abi, 'PQ_BONUS_BPS')) == 1200
+
+# buyer (bound) contributes 1 BNB at stage 1.
 call(presale_addr, presale_abi, 'contribute', [], buyer, value=1 * 10**18)
 p = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer]))
-print(f'  buyer purchased = {p / 1e18} DURA for 1 BNB (stage 1)')
-assert p == 2400 * 10**18
+print(f'  buyer purchased = {p / 1e18:,.6f} base DURA for 1 BNB (stage 1)')
+assert p == rates[0]
+committed = dec_uint(view(presale_addr, presale_abi, 'totalDuraCommitted'))
+assert committed == p + (p * 1200 // 10_000)
 
 # buyer2 contributes 2 BNB -> all at stage 1 (totalRaised was 1 BNB, cap 40)
 call(presale_addr, presale_abi, 'contribute', [], buyer2, value=2 * 10**18)
 p2 = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer2]))
 print(f'  buyer2 purchased = {p2 / 1e18:,.0f} DURA for 2 BNB (stage 1)')
-assert p2 == 2 * 2400 * 10**18, p2
+assert p2 == 2 * rates[0], p2
 
 raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
 print(f'  totalRaised = {raised / 1e18} BNB')
@@ -174,6 +182,14 @@ assert refunded == 1 * 10**18
 
 # ---- 6) success path: reach soft cap, finalize, claim with PQ bonus --------
 print('== success path: soft cap reached, finalize, claim ==')
+# A refund-enabled sale is permanently closed. Start a fresh sale instance
+# for the successful path, and fund its independent 300M allocation.
+presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
+                           [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+presale2_addr, presale2_abi = deploy('DurabilisPresale', deployer, presale2_ctor)
+call(token_addr, token_abi, 'transfer', [presale2_addr, 300_000_000 * 10**18], deployer)
+presale_addr, presale_abi = presale2_addr, presale2_abi
+
 # buyer re-contributes 1 BNB (bound -> +12% at claim)
 call(presale_addr, presale_abi, 'contribute', [], buyer, value=1 * 10**18)
 # 20 fresh wallets x 2 BNB = 40 BNB -> total 41 BNB >= soft cap
@@ -187,8 +203,8 @@ for i in range(20):
     call(presale_addr, presale_abi, 'contribute', [], acct, value=2 * 10**18)
 
 raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
-print(f'  totalRaised = {raised / 1e18} BNB (soft cap 40 met; includes buyer2 2 BNB)')
-assert raised == 44 * 10**18
+print(f'  totalRaised = {raised / 1e18} BNB (soft cap 40 met)')
+assert raised == 41 * 10**18
 
 # Reaching the soft cap alone must not allow early finalization.
 try:
@@ -204,22 +220,22 @@ t.time_travel(now + 3601)
 treasury_before = t.get_balance(treasury)
 call(presale_addr, presale_abi, 'finalize', [], deployer)
 swept = t.get_balance(treasury) - treasury_before
-print(f'  treasury swept {swept / 1e18} BNB on finalize (44 raised - 1 refunded)')
-assert swept == 43 * 10**18
+print(f'  treasury swept {swept / 1e18} BNB on finalize (41 BNB raised in the successful sale)')
+assert swept == 41 * 10**18
 
-# buyer (PQ-bound) claims: 2400 purchased + 12% bonus = 2688 DURA
+# buyer (PQ-bound) claims the stage-1 base amount plus the 12% bonus.
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer]))
 call(presale_addr, presale_abi, 'claim', [], buyer)
 got = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer])) - bal_before
-print(f'  buyer claimed {got / 1e18:,.0f} DURA (2400 purchased + 12% PQ bonus = 2688)')
-assert got == 2400 * 10**18 * 112 // 100, got
+print(f'  buyer claimed {got / 1e18:,.6f} DURA (stage-1 base + 12% PQ bonus)')
+assert got == rates[0] * 112 // 100, got
 
 # whale (unbound) claims without bonus
 w0 = whales[0]
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [w0]))
 call(presale_addr, presale_abi, 'claim', [], w0)
 got2 = dec_uint(view(token_addr, token_abi, 'balanceOf', [w0])) - bal_before
-print(f'  unbound whale claimed {got2 / 1e18:,.0f} DURA (4800, no PQ bonus)')
-assert got2 == 4800 * 10**18, got2
+print(f'  unbound whale claimed {got2 / 1e18:,.6f} DURA (2 stage-1 base allocations, no PQ bonus)')
+assert got2 == 2 * rates[0], got2
 print()
 print('ALL CONTRACT LIFECYCLE TESTS PASSED')

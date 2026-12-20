@@ -4,19 +4,18 @@ pragma solidity 0.8.28;
 /**
  * @title DurabilisPresale — the official Durabilis presale.
  *
- * Three escalating-price stages (2,400 → 3,000 → 3,750 DURA per BNB), 200 BNB
- * hard cap, 40 BNB soft cap, per-wallet cap 2 BNB, proceeds to the treasury
- * safe. Token distribution happens at claim time; BNB goes to the treasury only
- * after finalization (soft cap met), otherwise buyers can be refunded.
+ * Three ascending-price stages with a 3:2:1 DURA-per-BNB rate ratio. The
+ * 200 BNB hard cap, 40 BNB soft cap and 2 BNB per-wallet cap are unchanged.
+ * The 300,000,000 DURA presale allocation includes the maximum 12% PQ bonus.
  *
- * Stage table (per 1 BNB, excluding the 12% PQ-registered bonus):
- *   Stage 1: 2,400 DURA/BNB  (first 40 BNB raised, cheapest)
- *   Stage 2: 3,000 DURA/BNB  (next 60 BNB)
- *   Stage 3: 3,750 DURA/BNB  (last 100 BNB, most expensive)
+ * Stage rates are derived on-chain from the fixed allocation and bonus:
+ *   Stage 1: ~2,363,445.378151 DURA/BNB (first 40 BNB; lowest unit price)
+ *   Stage 2: ~1,575,630.252101 DURA/BNB (next 60 BNB)
+ *   Stage 3: ~787,815.126050 DURA/BNB (last 100 BNB; highest unit price)
  *
- * The +12% bonus for wallets bound in the QuantumRegistry is applied at claim
- * time from the presale bonus pool: for every 100 DURA purchased, a bound
- * wallet claims 112 DURA.
+ * A buyer whose wallet is active in QuantumRegistry when claiming receives
+ * 12% extra DURA. The contract reserves the potential bonus for every purchase
+ * against the same 300M allocation, so bonus claims can never exceed it.
  */
 interface IDURAToken {
     function transfer(address to, uint256 value) external returns (bool);
@@ -41,13 +40,21 @@ contract DurabilisPresale {
     uint256 public constant MIN_CONTRIB_BNB  = 0.01 ether;
     uint256 public constant MAX_PER_WALLET_BNB = 2 ether;
 
-    /// DURA per 1 BNB per stage.
-    uint256[3] public stageRates = [2400 ether, 3000 ether, 3750 ether];
-    /// Cumulative BNB thresholds: stage 1 ends at 40 BNB, stage 2 at 100 BNB.
-    uint256[3] public stageCaps = [40 ether, 100 ether, 200 ether];
-
+    /// Maximum presale outlay, including all potential PQ bonuses.
+    uint256 public constant PRESALE_ALLOCATION = 300_000_000 ether;
     /// Extra DURA (basis points) for wallets bound in the QuantumRegistry.
     uint256 public constant PQ_BONUS_BPS = 1200; // 12%
+
+    /// Base allocation before bonuses, rounded down to token wei.
+    uint256 private constant BASE_ALLOCATION =
+        (PRESALE_ALLOCATION * 10_000) / (10_000 + PQ_BONUS_BPS);
+    /// 40*3 + 60*2 + 100*1 = 340 weighted BNB units.
+    uint256 private constant RATE_UNIT = BASE_ALLOCATION / 340;
+
+    /// DURA per 1 BNB per stage; each stage has a higher price than the last.
+    uint256[3] public stageRates = [RATE_UNIT * 3, RATE_UNIT * 2, RATE_UNIT];
+    /// Cumulative BNB thresholds: stage 1 ends at 40 BNB, stage 2 at 100 BNB.
+    uint256[3] public stageCaps = [40 ether, 100 ether, 200 ether];
 
     //-------------------------------------------------------------------
     // State
@@ -55,7 +62,10 @@ contract DurabilisPresale {
     mapping(address => uint256) public contributedBnb;
     mapping(address => uint256) public purchasedDura;
     uint256 public totalRaised;
+    /// Base DURA purchased, excluding PQ bonuses.
     uint256 public totalDuraSold;
+    /// Base DURA plus the maximum bonus reserved for all purchases.
+    uint256 public totalDuraCommitted;
     uint64 public opensAt;
     uint64 public closesAt;
     bool public finalized;
@@ -87,6 +97,7 @@ contract DurabilisPresale {
     error RefundsNotEnabled();
     error NotOwner();
     error ZeroAddress();
+    error PresaleAllocationExceeded();
 
     //-------------------------------------------------------------------
     // Constructor
@@ -128,7 +139,7 @@ contract DurabilisPresale {
 
     /// @notice Whether the presale accepts contributions right now.
     function isOpen() public view returns (bool) {
-        return !finalized && block.timestamp >= opensAt && block.timestamp < closesAt;
+        return !finalized && !refundsEnabled && block.timestamp >= opensAt && block.timestamp < closesAt;
     }
 
     /// @notice DURA quote for a BNB amount now (bonus excluded).
@@ -152,32 +163,46 @@ contract DurabilisPresale {
     // Contribution
     //-------------------------------------------------------------------
     function contribute() external payable {
-        if (isOpen() == false) {
+        if (!isOpen()) {
             if (block.timestamp < opensAt) revert NotOpened();
             revert PresaleClosed();
         }
-        uint256 bnb = msg.value;
+        _recordContribution(msg.sender, msg.value);
+    }
+
+    /// @dev Shared contribution path for explicit calls and plain BNB transfers.
+    function _recordContribution(address buyer, uint256 bnb) internal {
         if (bnb < MIN_CONTRIB_BNB) revert ContributionTooSmall();
         if (totalRaised + bnb > HARD_CAP_BNB) revert HardCapReached();
-        if (contributedBnb[msg.sender] + bnb > MAX_PER_WALLET_BNB) revert PerWalletCapExceeded();
+        if (contributedBnb[buyer] + bnb > MAX_PER_WALLET_BNB) revert PerWalletCapExceeded();
 
+        uint8 stage = currentStage();
         uint256 dura = quote(bnb);
         if (dura == 0) revert ContributionTooSmall();
 
-        contributedBnb[msg.sender] += bnb;
-        purchasedDura[msg.sender] += dura;
+        // Reserve the full potential bonus even if the buyer has not bound a
+        // PQ key yet. This keeps every possible claim within the 300M ceiling.
+        uint256 bonusReserve = (dura * PQ_BONUS_BPS) / 10_000;
+        uint256 commitment = dura + bonusReserve;
+        if (totalDuraCommitted + commitment > PRESALE_ALLOCATION) {
+            revert PresaleAllocationExceeded();
+        }
+
+        contributedBnb[buyer] += bnb;
+        purchasedDura[buyer] += dura;
         totalRaised += bnb;
         totalDuraSold += dura;
+        totalDuraCommitted += commitment;
 
-        emit Contributed(msg.sender, bnb, dura, currentStage());
+        emit Contributed(buyer, bnb, dura, stage);
     }
 
     //-------------------------------------------------------------------
     // Claim & refund
     //-------------------------------------------------------------------
 
-    /// @notice Claim purchased DURA after finalization. PQ-bound wallets get a
-    ///         +12% bonus from the presale bonus pool.
+    /// @notice Claim purchased DURA after finalization. Active PQ-bound wallets
+    ///         receive the 12% bonus reserved within the 300M presale allocation.
     function claim() external {
         if (!finalized) revert AlreadyFinalized(); // claimable only after finalize
         uint256 dura = purchasedDura[msg.sender];
@@ -196,6 +221,7 @@ contract DurabilisPresale {
 
     /// @notice Refund if the soft cap was not met and refunds were enabled.
     function refund() external {
+        if (finalized) revert AlreadyFinalized();
         if (!refundsEnabled) revert RefundsNotEnabled();
         uint256 bnb = contributedBnb[msg.sender];
         if (bnb == 0) revert NothingToRefund();
@@ -246,25 +272,10 @@ contract DurabilisPresale {
     }
 
     receive() external payable {
-        // Unsolicited BNB goes into the raise (presale rules apply).
-        if (isOpen()) {
-            if (totalRaised + msg.value <= HARD_CAP_BNB
-                && contributedBnb[msg.sender] + msg.value <= MAX_PER_WALLET_BNB
-                && msg.value >= MIN_CONTRIB_BNB) {
-                uint256 dura = quote(msg.value);
-                contributedBnb[msg.sender] += msg.value;
-                purchasedDura[msg.sender] += dura;
-                totalRaised += msg.value;
-                totalDuraSold += dura;
-                emit Contributed(msg.sender, msg.value, dura, currentStage());
-            }
-            // Otherwise the BNB stays contract-held; the buyer may use refund()
-            // after the owner enables refunds, or the treasury recovers it on
-            // finalize as part of the sweep.
+        if (!isOpen()) {
+            if (block.timestamp < opensAt) revert NotOpened();
+            revert PresaleClosed();
         }
-        // If closed: the BNB is recoverable by the treasury sweep path only if
-        // finalize() is still pending; else the owner uses rescueERC20-analog
-        // via finalize sweep. Deliberately no revert: reverting receive() makes
-        // plain transfers to the contract fail on wallets.
+        _recordContribution(msg.sender, msg.value);
     }
 }
