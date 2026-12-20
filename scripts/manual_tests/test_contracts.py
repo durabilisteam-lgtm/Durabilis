@@ -180,6 +180,14 @@ assert refunded == 1 * 10**18
 
 # ---- 6) success path: reach soft cap, finalize, claim with PQ bonus --------
 print('== success path: soft cap reached, finalize, claim ==')
+# A refund-enabled sale is permanently closed. Start a fresh sale instance
+# for the successful path, and fund its independent 300M allocation.
+presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
+                           [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+presale2_addr, presale2_abi = deploy('DurabilisPresale', deployer, presale2_ctor)
+call(token_addr, token_abi, 'transfer', [presale2_addr, 300_000_000 * 10**18], deployer)
+presale_addr, presale_abi = presale2_addr, presale2_abi
+
 # buyer re-contributes 1 BNB (bound -> +12% at claim)
 call(presale_addr, presale_abi, 'contribute', [], buyer, value=1 * 10**18)
 # 20 fresh wallets x 2 BNB = 40 BNB -> total 41 BNB >= soft cap
