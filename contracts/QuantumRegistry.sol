@@ -125,9 +125,9 @@ contract QuantumRegistry {
     // Challenge helper
     //-------------------------------------------------------------------
     /// @notice The recommended authorization challenge a verifier should ask the
-    ///         wallet to sign with SHRINCS (see docs/protocol.md):
-    ///         "durabilis-pq-auth/v1/" ‖ hex(owner) ‖ "/" ‖ nonce ‖ "/" ‖ chainId.
-    ///         Changing the nonce (by rebinding) invalidates old signatures.
+    ///         wallet to sign with SHRINCS (see docs/protocol.md). The v2 challenge
+    ///         binds the owner, registry address, nonce, and chain ID. Rebinding
+    ///         invalidates signatures over every earlier challenge.
     function challengeFor(address owner) external view returns (string memory) {
         Binding memory b = bindings[owner];
         return string.concat(
