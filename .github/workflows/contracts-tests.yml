@@ -42,6 +42,8 @@ jobs:
         run: python scripts/compile_contracts.py
       - name: Run portable Python tests
         run: python -m pytest -q
+      - name: Run wallet keystore and SHRINCS state tests
+        run: python scripts/manual_tests/test_wallet.py
       - name: Run local-EVM contract lifecycle tests
         run: python scripts/manual_tests/test_contracts.py
       - name: Run wallet-contract integration test
