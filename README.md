@@ -38,7 +38,7 @@ python3 durabilis_cli.py pq-verify <pq_pubkey_hex> <sig_hex> "hello quantum"
 ```
 
 Dependencies and reproducible setup are defined in `requirements.txt` and
-`package.json`. On Windows 11, see `KURULUM_TR.md`. Compile contracts with
+`package.json`. On Windows 11, see `docs/windows-setup.md`. Compile contracts with
 `npm install` followed by `python scripts/compile_contracts.py` (solc-js 0.8.28).
 Run the portable baseline suite with `python -m pytest -q`.
 
