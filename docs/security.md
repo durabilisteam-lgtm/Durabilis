@@ -53,7 +53,10 @@ challenges die with the nonce.
 - **Presale:**
   - reentrancy: state updates (purchased/ contributed) happen BEFORE the BNB
     transfer in `refund`/`finalize` sweeps; claims zero state before transfer.
-  - `finalize` requires soft cap and sweeps to the immutable `treasurySafe`.
+  - `finalize` requires the soft cap and either the close time or hard cap,
+    then sweeps to the immutable `treasurySafe`.
+  - `enableRefunds` is blocked until close time (or hard cap) if the soft
+    cap was missed.
   - refunds return the full contribution (no fees).
   - per-wallet (2 BNB) and hard (200 BNB) caps enforced on `contribute`; the
     `receive()` fallback deliberately does not revert but only credits BNB
