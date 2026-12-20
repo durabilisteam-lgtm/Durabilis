@@ -88,6 +88,8 @@ now = t.get_block_by_number('latest')['timestamp']
 ctor = abi_encode(['address','address','address','address','address','uint64','uint64'],
                   [token_addr, registry_addr, treasury, treasury, deployer, now, now + 3600])
 presale_addr, presale_abi = deploy('DurabilisPresale', deployer, ctor)
+assert hex2int(view(registry_addr, registry_abi, 'owner')) == int(deployer, 16)
+assert hex2int(view(presale_addr, presale_abi, 'owner')) == int(deployer, 16)
 
 # fund presale with 300M DURA
 call(token_addr, token_abi, 'transfer', [presale_addr, 300_000_000 * 10**18], deployer)
