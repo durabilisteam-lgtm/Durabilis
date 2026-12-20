@@ -7,7 +7,7 @@ Write-Host "Durabilis GitHub publisher" -ForegroundColor Cyan
 Write-Host "Target: $RepositoryUrl"
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    throw "Git bulunamadi. Git for Windows kurun: https://git-scm.com/download/win"
+    throw "Git was not found. Install Git for Windows: https://git-scm.com/download/win"
 }
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -19,7 +19,7 @@ if (-not (Test-Path "README.md") -or -not (Test-Path "wallet/durabilis_cli.py"))
 
 if (-not (Test-Path ".git")) {
     git init -b main
-    if ($LASTEXITCODE -ne 0) { throw "git init basarisiz." }
+    if ($LASTEXITCODE -ne 0) { throw "git init failed." }
 } else {
     $branch = git branch --show-current
     if ($branch -ne "main") {
@@ -37,7 +37,7 @@ if ($LASTEXITCODE -ne 0 -or -not $remote) {
 }
 
 git add -A
-if ($LASTEXITCODE -ne 0) { throw "git add basarisiz." }
+if ($LASTEXITCODE -ne 0) { throw "git add failed." }
 
 $status = git status --porcelain
 if ($status) {
