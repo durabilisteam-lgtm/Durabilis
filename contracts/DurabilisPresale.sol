@@ -13,7 +13,7 @@ pragma solidity 0.8.28;
  *   Stage 2: ~1,575,630.252101 DURA/BNB (next 60 BNB)
  *   Stage 3: ~787,815.126050 DURA/BNB (last 100 BNB; highest unit price)
  *
- * A buyer whose wallet is active in QuantumRegistry when claiming receives
+ * A buyer whose wallet has an independently verified SHRINCS registration in QuantumRegistry when claiming receives
  * 12% extra DURA. The contract reserves the potential bonus for every purchase
  * against the same 300M allocation, so bonus claims can never exceed it.
  */
@@ -114,8 +114,8 @@ contract DurabilisPresale {
         uint64 opensAt_,
         uint64 closesAt_
     ) {
-        if (address(token_) == address(0) || treasury_ == address(0)
-            || treasurySafe_ == address(0) || owner_ == address(0)) {
+        if (address(token_) == address(0) || address(pqRegistry_) == address(0)
+            || treasury_ == address(0) || treasurySafe_ == address(0) || owner_ == address(0)) {
             revert ZeroAddress();
         }
         if (closesAt_ <= opensAt_) revert NotOpened();
