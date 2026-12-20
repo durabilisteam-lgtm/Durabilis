@@ -216,6 +216,7 @@ contract DurabilisPresale {
     function enableRefunds() external {
         if (msg.sender != owner) revert NotOwner();
         if (finalized) revert AlreadyFinalized();
+        if (block.timestamp < closesAt && totalRaised < HARD_CAP_BNB) revert PresaleClosed();
         if (totalRaised >= SOFT_CAP_BNB) revert SoftCapNotMet();
         refundsEnabled = true;
         emit RefundsEnabled();
