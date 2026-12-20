@@ -23,7 +23,7 @@ interface IDURAToken {
 }
 
 interface IQuantumRegistry {
-    function isBound(address owner) external view returns (bool);
+    function isVerified(address owner) external view returns (bool);
 }
 
 contract DurabilisPresale {
@@ -201,7 +201,7 @@ contract DurabilisPresale {
     // Claim & refund
     //-------------------------------------------------------------------
 
-    /// @notice Claim purchased DURA after finalization. Active PQ-bound wallets
+    /// @notice Claim purchased DURA after finalization. Independently verified PQ wallets
     ///         receive the 12% bonus reserved within the 300M presale allocation.
     function claim() external {
         if (!finalized) revert AlreadyFinalized(); // claimable only after finalize
@@ -209,7 +209,7 @@ contract DurabilisPresale {
         if (dura == 0) revert NothingToClaim();
 
         uint256 bonus = 0;
-        bool pq = address(pqRegistry) != address(0) && pqRegistry.isBound(msg.sender);
+        bool pq = address(pqRegistry) != address(0) && pqRegistry.isVerified(msg.sender);
         if (pq) {
             bonus = (dura * PQ_BONUS_BPS) / 10_000;
         }

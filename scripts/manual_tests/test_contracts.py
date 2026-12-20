@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(WALLET_DIR, 'vendor'))
 import shrincs  # to build a real 48-byte PQ pubkey for binding
 
 from eth_tester import EthereumTester
-from eth_utils import to_checksum_address, decode_hex
+from eth_utils import to_checksum_address, decode_hex, keccak
 from eth_abi import encode as abi_encode
 from eth_utils import function_abi_to_4byte_selector
 
@@ -121,6 +121,7 @@ call(registry_addr, registry_abi, 'bind', [pq_pk], buyer)
 bound = dec_uint(view(registry_addr, registry_abi, 'isBound', [buyer]))
 print('  buyer bound =', bool(bound))
 assert bound == 1
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 0
 challenge_raw = view(registry_addr, registry_abi, 'challengeFor', [buyer])
 chal_str = dec_str(challenge_raw)
 print('  challenge =', chal_str)
@@ -131,6 +132,20 @@ assert not isinstance(sig, shrincs.Err)
 ok = shrincs.shrincs_verify(chal_str.encode(), sig, b'durabilis', pq_pk)
 print('  SHRINCS signature on challenge verifies:', ok)
 assert ok is True or ok == 1
+# Registry owner attests only after the off-chain SHRINCS proof succeeds.
+call(registry_addr, registry_abi, 'setPQVerified', [buyer, 1, keccak(pq_pk), True], deployer)
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 1
+
+# Key rotation invalidates the previous attestation and challenge signature.
+call(registry_addr, registry_abi, 'bind', [pq_pk], buyer)
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 0
+rotated_challenge = dec_str(view(registry_addr, registry_abi, 'challengeFor', [buyer]))
+assert not shrincs.shrincs_verify(rotated_challenge.encode(), sig, b'durabilis', pq_pk)
+rotated_sig = shrincs.shrincs_sign(rotated_challenge.encode(), b'durabilis', sk, None, None)
+assert not isinstance(rotated_sig, shrincs.Err)
+assert shrincs.shrincs_verify(rotated_challenge.encode(), rotated_sig, b'durabilis', pq_pk)
+call(registry_addr, registry_abi, 'setPQVerified', [buyer, 2, keccak(pq_pk), True], deployer)
+assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 1
 
 # ---- 4) presale: contributions across stages -------------------------------
 print('== presale ==')
@@ -223,7 +238,7 @@ swept = t.get_balance(treasury) - treasury_before
 print(f'  treasury swept {swept / 1e18} BNB on finalize (41 BNB raised in the successful sale)')
 assert swept == 41 * 10**18
 
-# buyer (PQ-bound) claims the stage-1 base amount plus the 12% bonus.
+# buyer (independently verified PQ wallet) claims the stage-1 base amount plus the 12% bonus.
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer]))
 call(presale_addr, presale_abi, 'claim', [], buyer)
 got = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer])) - bal_before
