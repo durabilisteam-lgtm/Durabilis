@@ -45,14 +45,14 @@ The public key is exactly the BIP 363 48-byte `PK = pk_seed ‖ sl_root ‖ sf_r
 - `challengeFor(address)` — returns the canonical authorization challenge:
 
 ```
-challenge = "durabilis-pq-auth/v1/" ‖ hex(address) ‖ "/" ‖ nonce ‖ "/" ‖ chainId
+challenge = "durabilis-pq-auth/v2/" ‖ hex(owner) ‖ "/" ‖ hex(registry) ‖ "/" ‖ nonce ‖ "/" ‖ chainId
 ```
 
 - `isBound(address)` — indicates only that a 48-byte public key is registered; it is NOT proof of PQ-key ownership.
-- `setPQVerified(address, bool)` — registry-owner attestation after an independent verifier has validated a SHRINCS signature over the current challenge.
+- `setPQVerified(address, expectedNonce, expectedPkHash, bool)` — registry-owner attestation after an independent verifier has validated a SHRINCS signature over the current challenge.
 - `isVerified(address)` — integration point used by the presale for the +12% PQ bonus. Rebinding or unbinding clears verification.
 
-**Challenge semantics.** The nonce increments on every rebind, so a recorded
+**Challenge semantics.** The nonce increments on every rebind, the registry address is included for domain separation, and the attestation checks the exact nonce and public-key hash to prevent stale-verification races. A recorded
 SHRINCS signature over an old challenge cannot be replayed after key
 rotation. `chainId` binds the challenge to the network (mainnet 56 / testnet
 97). The full challenge is signed by the wallet with the fixed SHRINCS
