@@ -112,8 +112,13 @@ sym = dec_str(view(token_addr, token_abi, 'symbol'))
 print('  symbol =', sym)
 assert sym == 'DURA'
 
+# The presale must remain closed until its complete allocation is escrowed.
+assert dec_uint(view(presale_addr, presale_abi, 'isFunded')) == 0
+assert dec_uint(view(presale_addr, presale_abi, 'isOpen')) == 0
 # fund the presale: 300M DURA allocation
 call(token_addr, token_abi, 'transfer', [presale_addr, 300_000_000 * 10**18], deployer)
+assert dec_uint(view(presale_addr, presale_abi, 'isFunded')) == 1
+assert dec_uint(view(presale_addr, presale_abi, 'isOpen')) == 1
 
 # ---- 3) PQ binding --------------------------------------------------------
 print('== quantum registry ==')
