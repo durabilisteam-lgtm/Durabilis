@@ -101,7 +101,7 @@ Before any raise, `presale.quote(1e18) == presale.stageRates(0)`.
 
 - [ ] `totalSupply` reads exactly 1,000,000,000 DURA
 - [ ] Presale holds ≥ 300M DURA before opening (the allocation ceiling includes potential PQ bonuses)
-- [ ] `adminSafe` is a deployed multisig Safe you control
+- [ ] `adminSafe` is a deployed Gnosis Safe-compatible multisig with at least two owners and a threshold of 2 or more you control
 - [ ] `treasurySafe` is a multisig you control
 - [ ] `opensAt` is in the future at deploy time; `closesAt > opensAt`
 - [ ] Website `CONFIG` addresses match the deployed contracts
