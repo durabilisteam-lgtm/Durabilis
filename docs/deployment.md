@@ -18,8 +18,8 @@ Deploy in this exact order (the registry takes the token address; the presale
 takes all three):
 
 1. **DurabilisToken** — no constructor args.
-2. **QuantumRegistry** — constructor `(token)`.
-3. **DurabilisPresale** — constructor `(token, pqRegistry, treasury, treasurySafe, opensAt, closesAt)`.
+2. **QuantumRegistry** — constructor `(token, adminSafe)`.
+3. **DurabilisPresale** — constructor `(token, pqRegistry, treasury, treasurySafe, adminSafe, opensAt, closesAt)`.
 
 ## 2. Deployment (Python)
 
@@ -101,6 +101,7 @@ Before any raise, `presale.quote(1e18) == presale.stageRates(0)`.
 
 - [ ] `totalSupply` reads exactly 1,000,000,000 DURA
 - [ ] Presale holds ≥ 300M DURA before opening (the allocation ceiling includes potential PQ bonuses)
+- [ ] `adminSafe` is a deployed multisig Safe you control
 - [ ] `treasurySafe` is a multisig you control
 - [ ] `opensAt` is in the future at deploy time; `closesAt > opensAt`
 - [ ] Website `CONFIG` addresses match the deployed contracts
