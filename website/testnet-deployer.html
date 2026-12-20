@@ -35,10 +35,10 @@
   <section class="panel">
     <h2>2. Immutable deployment settings</h2>
     <div class="grid">
-      <div><label for="opens">Presale opens (your computer's local time)</label><input id="opens" type="datetime-local"></div>
-      <div><label for="closes">Presale closes (your computer's local time)</label><input id="closes" type="datetime-local"></div>
+      <div><label for="opens">Presale opens (Türkiye local time; target 2027-02-01 00:00 UTC)</label><input id="opens" type="datetime-local" value="2027-02-01T03:00"></div>
+      <div><label for="closes">Presale closes (Türkiye local time; target 2027-05-02 00:00 UTC)</label><input id="closes" type="datetime-local" value="2027-05-02T03:00"></div>
     </div>
-    <p>Both dates are converted to Unix seconds. Opening must be at least one hour in the future. These values cannot be changed after deployment.</p>
+    <p>Approved schedule: 2027-02-01 00:00 UTC through 2027-05-02 00:00 UTC (90 days). The prefilled values represent 03:00 in Türkiye (UTC+3). Both dates are converted to Unix seconds. Opening must be at least one hour in the future. These values cannot be changed after deployment. Confirm your computer timezone is Türkiye time before deploying.</p>
     <label>Treasury and BNB proceeds destination</label>
     <input value="0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38" readonly>
     <label>Treasury token-rescue destination</label>
