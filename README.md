@@ -1,6 +1,6 @@
 # Durabilis
 
-**Quantum-resistant cryptocurrency & wallet for the BNB Smart Chain.**
+**Post-quantum authorization wallet and fixed-supply token for BNB Smart Chain.**
 
 - **Name:** Durabilis · **Symbol:** DURA · **Standard:** BEP-20 (Binance Network)
 - **Total supply:** exactly **1,000,000,000 DURA** (fixed at deployment, no mint function)
