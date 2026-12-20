@@ -100,8 +100,8 @@ owner, no mint, no pause, no blacklist. See `contracts/DurabilisToken.sol`.
   hard cap reached) sweeps BNB to the treasury safe and opens claims;
   `claim()` pays purchased DURA, +12% (bps 1200) extra if the claimer
   `isBound` in the QuantumRegistry.
-- `enableRefunds()` is available only after the close time (or hard cap)
-  when the soft cap was missed.
+- `enableRefunds()` can be enabled by the owner while the soft cap has not
+  been met and the presale has not been finalized.
 - `enableRefunds()` + `refund()` path when the soft cap is missed: full BNB
   refunds, `purchasedDura` zeroed.
 
