@@ -228,6 +228,7 @@ contract DurabilisPresale {
         if (msg.sender != owner) revert NotOwner();
         if (finalized) revert AlreadyFinalized();
         if (totalRaised < SOFT_CAP_BNB) revert SoftCapNotMet();
+        if (block.timestamp < closesAt && totalRaised < HARD_CAP_BNB) revert PresaleClosed();
         finalized = true;
         // Sweep the BNB raised to the treasury safe.
         (bool ok, ) = treasurySafe.call{value: address(this).balance}("");
