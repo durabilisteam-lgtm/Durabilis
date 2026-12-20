@@ -63,6 +63,25 @@ jobs:
           path: contracts/build/
           if-no-files-found: error
           retention-days: 7
+      - name: Validate deployment tooling and website JavaScript syntax
+        run: |
+          python -m py_compile scripts/deploy_bsc_testnet.py
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          for page in (Path("website/index.html"), Path("website/testnet-deployer.html")):
+              scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", page.read_text(encoding="utf-8"), re.I | re.S)
+              for index, source in enumerate(scripts):
+                  if not source.strip():
+                      continue
+                  output = Path("/tmp") / f"{page.stem}-{index}.js"
+                  output.write_text(source, encoding="utf-8")
+                  print(output)
+          PY
+          for script in /tmp/index-*.js /tmp/testnet-deployer-*.js; do
+            [ -f "$script" ] && node --check "$script"
+          done
       - name: Run portable Python tests
         run: python -m pytest -q
       - name: Run wallet keystore and SHRINCS state tests
