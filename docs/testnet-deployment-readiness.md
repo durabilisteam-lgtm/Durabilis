@@ -41,16 +41,17 @@ current flow as trustless or independently verified on-chain.
 Deploy the contracts in this order:
 
 1. `DurabilisToken` — no constructor arguments. The deployer receives the fixed 1,000,000,000 DURA supply.
-2. `QuantumRegistry` — constructor argument: the deployed token address.
+2. `QuantumRegistry` — constructor arguments: the deployed token address and the administrator Safe address.
 3. `DurabilisPresale` — constructor arguments, in order:
    - deployed DURA token address
    - deployed QuantumRegistry address
    - treasury address
    - treasury-safe address
+   - administrator Safe address
    - `opensAt` as a Unix timestamp
    - `closesAt` as a Unix timestamp
 
-The presale constructor makes the treasury addresses and schedule immutable. Confirm all addresses and timestamps before broadcasting the deployment transaction. The currently selected testnet configuration uses the same existing treasury wallet for both immutable treasury parameters. This is not a multisig. Use a separately reviewed multisig for production.
+The presale constructor makes the treasury addresses, administrator, and schedule immutable. The Registry administrator is also immutable. Confirm all addresses and timestamps before broadcasting. The currently selected testnet treasury wallet is an ordinary EOA, not a multisig, and must not be used as the administrator. Deploy a Safe multisig on BNB Testnet and supply it as the administrator for both contracts.
 
 ## Local preparation
 
@@ -81,6 +82,7 @@ Keep deployment settings outside source control. A deployment operator should co
 - For the Python deployment script only, `DEPLOYER_PRIVATE_KEY`: testnet-only deployer key, supplied through a local secret manager or protected environment. The MetaMask browser utility does not request or use a private key.
 - `TREASURY_ADDRESS`: testnet treasury address
 - `TREASURY_SAFE_ADDRESS`: testnet treasury-safe address
+- `ADMIN_SAFE_ADDRESS`: deployed BNB Testnet multisig Safe contract; EOAs are rejected
 - `PRESALE_OPENS_AT`: future Unix timestamp
 - `PRESALE_CLOSES_AT`: timestamp later than the opening time
 
@@ -92,6 +94,7 @@ Before sending any transaction, independently verify:
 - The deployer address is the intended testnet-only account.
 - The account has enough testnet BNB for deployment and follow-up transactions.
 - The treasury and treasury-safe addresses are nonzero and correct.
+- `ADMIN_SAFE_ADDRESS` has deployed contract code and is the intended multisig Safe.
 - `PRESALE_OPENS_AT < PRESALE_CLOSES_AT`, with opening time safely in the future.
 
 ## Post-deployment verification
@@ -103,6 +106,8 @@ Read and assert:
 - `DurabilisToken.totalSupply() == 1_000_000_000 * 10^18`
 - `DurabilisToken.balanceOf(deployer)` initially equals the total supply, before funding the presale.
 - `QuantumRegistry.token()` equals the deployed token address.
+- `QuantumRegistry.owner()` equals the configured administrator Safe.
+- `DurabilisPresale.owner()` equals the configured administrator Safe.
 - `DurabilisPresale.token()` equals the deployed token address.
 - `DurabilisPresale.pqRegistry()` equals the deployed registry address.
 - `PRESALE_ALLOCATION() == 300_000_000 * 10^18`
