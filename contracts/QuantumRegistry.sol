@@ -53,10 +53,10 @@ contract QuantumRegistry {
     event PQUnbound(address indexed owner, uint64 nonce, uint64 timestamp);
     event PQVerificationSet(address indexed subject, bool verified, address indexed verifier);
 
-    constructor(address token_) {
-        if (token_ == address(0)) revert ZeroAddress();
+    constructor(address token_, address owner_) {
+        if (token_ == address(0) || owner_ == address(0)) revert ZeroAddress();
         token = token_;
-        owner = msg.sender;
+        owner = owner_;
     }
 
     //-------------------------------------------------------------------
