@@ -173,6 +173,9 @@ def main() -> int:
     }]), 16) * 120 // 100
     tx_hash, _ = send_tx(tx)
     nonce += 1
+    funded_balance = call_uint(token, "balanceOf(address)", ["address"], [presale])
+    if funded_balance < PRESALE_ALLOCATION or call_uint(presale, "isFunded()") != 1:
+        raise RuntimeError("Presale allocation funding could not be verified on-chain")
     print(f"Presale funded with 300,000,000 DURA (tx {tx_hash})")
     print("\nTESTNET DEPLOYMENT COMPLETE. Verify addresses and source on the testnet explorer.")
     print("Do not open a public sale. PQ verification currently depends on the registry owner's trusted off-chain attestation.")
