@@ -47,10 +47,10 @@ challenges die with the nonce.
 
 - **Token:** no owner, no mint, no pause, no blacklist; total supply is a
   constant set in the constructor. Nothing to attack administratively.
-- **Registry:** `bind` only affects the caller's own entry; `pkHash` makes
+- **Registry:** its immutable `owner` is supplied explicitly at deployment and should be a multisig Safe; `bind` only affects the caller's own entry; `pkHash` makes
   key material integrity checkable on-chain; challenges embed per-rebind
   nonces → replay protection.
-- **Presale:**
+- **Presale:** its immutable `owner` is supplied explicitly at deployment and should be a multisig Safe. The same or a separate Safe may control the registry verifier.
   - reentrancy: state updates (purchased/ contributed) happen BEFORE the BNB
     transfer in `refund`/`finalize` sweeps; claims zero state before transfer.
   - `finalize` requires the soft cap and either the close time or hard cap,
@@ -67,7 +67,7 @@ challenges die with the nonce.
     claim the bonus without holding a real PQ key. Production hardening:
     require a PQ signature over the challenge to be presented to a
     claim-time oracle/keeper — out of scope for the reference contracts.
-  - The presale owner key is a single EOA; use a multisig in production.
+  - The registry's off-chain attestation remains trusted and centralized even when its owner is a multisig. A multisig protects the administrator key; it does not make SHRINCS verification trustless or on-chain.
 
 ## 4. Wallet security
 
