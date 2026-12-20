@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Durabilis — BSC Testnet Deployment</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#141c30;--line:#293653;--text:#eef3ff;--muted:#a7b4ce;--accent:#8bb7ff;--good:#6ed6a0;--warn:#ffce73}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,Segoe UI,sans-serif}
+    main{max-width:900px;margin:40px auto;padding:0 18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0}
+    h1,h2{line-height:1.2}h1{font-size:30px;margin:0 0 8px}h2{font-size:19px;margin:0 0 14px}
+    p,.muted{color:var(--muted)}.warning{border-left:4px solid var(--warn);padding:10px 14px;background:#2a2418;border-radius:6px;color:#ffe2a8}
+    label{display:block;font-weight:600;margin:12px 0 5px}input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:#0c1427;color:var(--text)}
+    button{padding:12px 16px;border:0;border-radius:8px;background:var(--accent);color:#071226;font-weight:700;cursor:pointer;margin:8px 8px 0 0}
+    button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#34435f;color:var(--text)}
+    code,pre{font-family:Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#080e1b;padding:14px;border-radius:8px;min-height:80px}
+    .good{color:var(--good)}.status{font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:650px){.grid{grid-template-columns:1fr}main{margin:20px auto}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Durabilis Testnet Deployment</h1>
+  <p>MetaMask-based deployment utility · BNB Smart Chain Testnet · Chain ID 97</p>
+  <div class="panel warning">
+    TESTNET ONLY. This page refuses every network except chain ID 97. It deploys contracts and can transfer 300,000,000 testnet DURA to the presale. It does not use or request a private key or recovery phrase. Do not use this page for mainnet.
+  </div>
+  <section class="panel">
+    <h2>1. Wallet and network</h2>
+    <p id="wallet" class="status">Wallet not connected.</p>
+    <button id="connect">Connect MetaMask</button>
+    <p class="muted">Expected testnet deployer: <code>0x1e1229edeD3A3520Cb424e4Df8D526b6B0c39e15</code></p>
+  </section>
+  <section class="panel">
+    <h2>2. Immutable deployment settings</h2>
+    <div class="grid">
+      <div><label for="opens">Presale opens (your computer's local time)</label><input id="opens" type="datetime-local"></div>
+      <div><label for="closes">Presale closes (your computer's local time)</label><input id="closes" type="datetime-local"></div>
+    </div>
+    <p>Both dates are converted to Unix seconds. Opening must be at least one hour in the future. These values cannot be changed after deployment.</p>
+    <label>Treasury and BNB proceeds destination</label>
+    <input value="0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38" readonly>
+    <label>Treasury token-rescue destination</label>
+    <input value="0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38" readonly>
+    <p class="muted">The same existing treasury address is used for both immutable constructor parameters. It is not represented as a multisig.</p>
+  </section>
+  <section class="panel">
+    <h2>3. Deploy contracts</h2>
+    <p>Deploy order: DurabilisToken → QuantumRegistry → DurabilisPresale. MetaMask will ask you to approve each transaction separately.</p>
+    <button id="deploy" disabled>Deploy all three contracts</button>
+    <pre id="deployLog">Waiting for wallet connection and schedule.</pre>
+  </section>
+  <section class="panel">
+    <h2>4. Verify and fund presale</h2>
+    <p>The funding action stays disabled until the deployed addresses and immutable settings have been checked on-chain.</p>
+    <button id="verify" class="secondary" disabled>Verify deployed contracts</button>
+    <button id="fund" disabled>Transfer exactly 300,000,000 DURA to presale</button>
+    <pre id="verifyLog">No contracts deployed in this browser session.</pre>
+  </section>
+  <section class="panel">
+    <h2>Deployment record</h2>
+    <pre id="record">No deployment transactions sent.</pre>
+  </section>
+</main>
+<script>
+(() => {
+  const CHAIN_ID = 97n;
+  const CHAIN_HEX = "0x61";
+  const EXPECTED_DEPLOYER = "0x1e1229edeD3A3520Cb424e4Df8D526b6B0c39e15";
+  const TREASURY = "0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38";
+  const ARTIFACT_URL = "https://raw.githubusercontent.com/durabilisteam-lgtm/Durabilis/main/contracts/build/contracts.json";
+  const ALLOCATION = ethers.parseEther("300000000");
+  let provider, signer, account, artifacts, deployed = {};
+  const $ = id => document.getElementById(id);
+  const log = (id, message) => { $(id).textContent = message; };
+  const add = (id, message) => { $(id).textContent += "\n" + message; };
+  const shortError = e => e?.shortMessage || e?.reason || e?.message || String(e);
+
+  async function ensureNetwork() {
+    const current = await window.ethereum.request({method:"eth_chainId"});
+    if (current.toLowerCase() !== CHAIN_HEX) {
+      try {
+        await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN_HEX}]});
+      } catch (e) {
+        if (e.code !== 4902) throw e;
+        await window.ethereum.request({method:"wallet_addEthereumChain",params:[{
+          chainId:CHAIN_HEX, chainName:"BNB Smart Chain Testnet",
+          nativeCurrency:{name:"tBNB",symbol:"tBNB",decimals:18},
+          rpcUrls:["https://data-seed-prebsc-1-s1.bnbchain.org:8545/"],
+          blockExplorerUrls:["https://testnet.bscscan.com/"]
+        }]});
+      }
+    }
+    const network = await provider.getNetwork();
+    if (network.chainId !== CHAIN_ID) throw new Error("Wrong network. Chain ID 97 is required.");
+  }
+
+  async function connect() {
+    if (!window.ethereum) throw new Error("MetaMask was not detected. Open this page in a browser with MetaMask.");
+    await window.ethereum.request({method:"eth_requestAccounts"});
+    provider = new ethers.BrowserProvider(window.ethereum);
+    await ensureNetwork();
+    signer = await provider.getSigner();
+    account = ethers.getAddress(await signer.getAddress());
+    $("wallet").textContent = "Connected: " + account + " · BNB Testnet (97)";
+    $("wallet").className = "status good";
+    artifacts = await (await fetch(ARTIFACT_URL,{cache:"no-store"})).json();
+    if (!artifacts.DurabilisToken || !artifacts.QuantumRegistry || !artifacts.DurabilisPresale) {
+      throw new Error("Contract artifacts are incomplete.");
+    }
+    if (account.toLowerCase() !== EXPECTED_DEPLOYER.toLowerCase()) {
+      $("wallet").textContent += " — WARNING: this is not the configured testnet deployer address.";
+      $("wallet").className = "status";
+      $("deploy").disabled = true;
+    } else {
+      $("deploy").disabled = false;
+    }
+    $("verify").disabled = !deployed.presale;
+    return account;
+  }
+
+  function readSchedule() {
+    const openMs = new Date($("opens").value).getTime();
+    const closeMs = new Date($("closes").value).getTime();
+    const now = Date.now();
+    if (!Number.isFinite(openMs) || !Number.isFinite(closeMs)) throw new Error("Enter both presale dates.");
+    if (openMs < now + 60*60*1000) throw new Error("Opening must be at least one hour in the future.");
+    if (closeMs <= openMs) throw new Error("Closing must be later than opening.");
+    return {opensAt:BigInt(Math.floor(openMs/1000)),closesAt:BigInt(Math.floor(closeMs/1000))};
+  }
+
+  async function deployOne(name, args) {
+    const artifact = artifacts[name];
+    if (!artifact?.abi || !artifact?.bytecode) throw new Error("Missing artifact for " + name);
+    const factory = new ethers.ContractFactory(artifact.abi, "0x"+artifact.bytecode, signer);
+    const contract = await factory.deploy(...args);
+    add("deployLog", name + " submitted: " + contract.deploymentTransaction().hash);
+    await contract.waitForDeployment();
+    const address = await contract.getAddress();
+    add("deployLog", name + " deployed: " + address);
+    return new ethers.Contract(address, artifact.abi, signer);
+  }
+
+  $("connect").addEventListener("click", async () => {
+    try { await connect(); log("deployLog","Wallet connected. Confirm schedule before deployment."); }
+    catch(e){ log("deployLog","Connection error: "+shortError(e)); }
+  });
+
+  $("deploy").addEventListener("click", async () => {
+    $("deploy").disabled = true;
+    try {
+      await connect();
+      if (account.toLowerCase() !== EXPECTED_DEPLOYER.toLowerCase()) throw new Error("Connect the configured BSC testnet deployer account before deploying.");
+      const {opensAt,closesAt} = readSchedule();
+      const openDate = new Date(Number(opensAt)*1000).toISOString();
+      const closeDate = new Date(Number(closesAt)*1000).toISOString();
+      const confirmed = window.confirm(
+        "TESTNET DEPLOYMENT REVIEW\n\nNetwork: BNB Chain Testnet (97)\nDeployer: "+account+
+        "\nTreasury: "+TREASURY+"\nTreasury safe: "+TREASURY+
+        "\nOpens (UTC): "+openDate+"\nCloses (UTC): "+closeDate+
+        "\n\nThree deployment transactions will be requested in MetaMask. Continue?"
+      );
+      if (!confirmed) return;
+      log("deployLog","Starting testnet deployment. Approve each transaction in MetaMask.");
+      deployed.token = await deployOne("DurabilisToken",[]);
+      deployed.registry = await deployOne("QuantumRegistry",[await deployed.token.getAddress()]);
+      deployed.presale = await deployOne("DurabilisPresale",[
+        await deployed.token.getAddress(), await deployed.registry.getAddress(),
+        TREASURY, TREASURY, opensAt, closesAt
+      ]);
+      $("verify").disabled = false;
+      $("record").textContent =
+        "Network: BNB Smart Chain Testnet (97)\nDeployer: "+account+
+        "\nDurabilisToken: "+await deployed.token.getAddress()+
+        "\nQuantumRegistry: "+await deployed.registry.getAddress()+
+        "\nDurabilisPresale: "+await deployed.presale.getAddress()+
+        "\nTreasury: "+TREASURY+"\nTreasurySafe: "+TREASURY+
+        "\nOpensAt: "+opensAt+"\nClosesAt: "+closesAt+
+        "\nSource artifacts: "+ARTIFACT_URL;
+      log("deployLog","All three contracts deployed. Next: verify on-chain settings.");
+    } catch(e) { add("deployLog","STOPPED: "+shortError(e)); }
+    finally { $("deploy").disabled = !(account && account.toLowerCase()===EXPECTED_DEPLOYER.toLowerCase() && !deployed.presale); }
+  });
+
+  $("verify").addEventListener("click", async () => {
+    $("fund").disabled = true;
+    try {
+      await ensureNetwork();
+      if (!deployed.token || !deployed.registry || !deployed.presale) throw new Error("Deployment addresses are missing from this browser session.");
+      const [tokenAddress,registryAddress,presaleAddress] = await Promise.all([
+        deployed.token.getAddress(),deployed.registry.getAddress(),deployed.presale.getAddress()
+      ]);
+      const [supply,registryToken,presaleToken,presaleRegistry,treasury,treasurySafe,opensAt,closesAt,tokenOwner,registryOwner,presaleOwner] = await Promise.all([
+        deployed.token.totalSupply(),deployed.registry.token(),deployed.presale.token(),
+        deployed.presale.pqRegistry(),deployed.presale.treasury(),deployed.presale.treasurySafe(),
+        deployed.presale.opensAt(),deployed.presale.closesAt(),deployed.token.deployer(),
+        deployed.registry.owner(),deployed.presale.owner()
+      ]);
+      const checks = [
+        ["Token total supply",supply===ethers.parseEther("1000000000")],
+        ["Registry token address",registryToken.toLowerCase()===tokenAddress.toLowerCase()],
+        ["Presale token address",presaleToken.toLowerCase()===tokenAddress.toLowerCase()],
+        ["Presale registry address",presaleRegistry.toLowerCase()===registryAddress.toLowerCase()],
+        ["Treasury",treasury.toLowerCase()===TREASURY.toLowerCase()],
+        ["TreasurySafe",treasurySafe.toLowerCase()===TREASURY.toLowerCase()],
+        ["Token deployer",tokenOwner.toLowerCase()===account.toLowerCase()],
+        ["Registry owner",registryOwner.toLowerCase()===account.toLowerCase()],
+        ["Presale owner",presaleOwner.toLowerCase()===account.toLowerCase()],
+        ["Presale schedule",closesAt>opensAt]
+      ];
+      const report = checks.map(([name,ok])=>(ok?"PASS":"FAIL")+" · "+name).join("\n");
+      log("verifyLog",report+"\n\nToken: "+tokenAddress+"\nRegistry: "+registryAddress+"\nPresale: "+presaleAddress);
+      if (checks.every(x=>x[1])) {
+        $("fund").disabled = false;
+        add("verifyLog","\nAll immutable configuration checks passed. Funding is now available.");
+      } else throw new Error("One or more on-chain checks failed. Do not fund the presale.");
+    } catch(e) { add("verifyLog","\nVERIFICATION STOPPED: "+shortError(e)); }
+  });
+
+  $("fund").addEventListener("click", async () => {
+    $("fund").disabled = true;
+    try {
+      await ensureNetwork();
+      const presaleAddress = await deployed.presale.getAddress();
+      const balance = await deployed.token.balanceOf(account);
+      if (balance < ALLOCATION) throw new Error("Deployer does not hold the full 300,000,000 DURA allocation.");
+      const ok = window.confirm("Final funding confirmation\n\nTransfer exactly 300,000,000 DURA to:\n"+presaleAddress+
+        "\n\nThis is a testnet token transfer. Approve it in MetaMask only after checking the recipient.");
+      if (!ok) return;
+      const tx = await deployed.token.transfer(presaleAddress,ALLOCATION);
+      add("verifyLog","Funding transaction submitted: "+tx.hash);
+      await tx.wait();
+      const fundedBalance = await deployed.token.balanceOf(presaleAddress);
+      if (fundedBalance < ALLOCATION) throw new Error("On-chain presale token balance is below the required allocation.");
+      add("verifyLog","PASS · Presale funded with 300,000,000 DURA. Confirmed balance: "+ethers.formatEther(fundedBalance));
+      add("record","\nFunding transaction: "+tx.hash+"\nPresale DURA balance: "+ethers.formatEther(fundedBalance));
+    } catch(e) { add("verifyLog","\nFUNDING STOPPED: "+shortError(e)); }
+  });
+
+  if (window.ethereum) window.ethereum.on("chainChanged",()=>location.reload());
+  if (window.ethereum) window.ethereum.on("accountsChanged",()=>location.reload());
+})();
+</script>
+</body>
+</html>
