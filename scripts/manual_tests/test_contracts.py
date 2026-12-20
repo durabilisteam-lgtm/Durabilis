@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(WALLET_DIR, 'vendor'))
 import shrincs  # to build a real 48-byte PQ pubkey for binding
 
 from eth_tester import EthereumTester
-from eth_utils import to_checksum_address, decode_hex
+from eth_utils import to_checksum_address, decode_hex, keccak
 from eth_abi import encode as abi_encode
 from eth_utils import function_abi_to_4byte_selector
 
@@ -133,7 +133,7 @@ ok = shrincs.shrincs_verify(chal_str.encode(), sig, b'durabilis', pq_pk)
 print('  SHRINCS signature on challenge verifies:', ok)
 assert ok is True or ok == 1
 # Registry owner attests only after the off-chain SHRINCS proof succeeds.
-call(registry_addr, registry_abi, 'setPQVerified', [buyer, True], deployer)
+call(registry_addr, registry_abi, 'setPQVerified', [buyer, 1, keccak(pq_pk), True], deployer)
 assert dec_uint(view(registry_addr, registry_abi, 'isVerified', [buyer])) == 1
 
 # ---- 4) presale: contributions across stages -------------------------------
