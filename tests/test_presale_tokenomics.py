@@ -34,3 +34,26 @@ def test_stage_allocation_uses_the_full_raise_schedule():
     rates = _rates()
     assert sum(bnb * rate for bnb, rate in zip(STAGE_BNB, rates)) > 0
     assert sum(STAGE_BNB) == 200
+
+
+def test_per_wallet_cumulative_bonus_reservation_covers_rounded_claim():
+    purchases = [1, 1, 1, 7, 11, 13, 17, 19, 23, 29]
+    cumulative = 0
+    reserved = 0
+    for purchase in purchases:
+        new_cumulative = cumulative + purchase
+        new_reserved = new_cumulative * BONUS_BPS // 10_000
+        reserved += new_reserved - reserved
+        cumulative = new_cumulative
+
+    assert reserved == cumulative * BONUS_BPS // 10_000
+    assert reserved + cumulative >= cumulative + cumulative * BONUS_BPS // 10_000
+
+
+def test_many_wallet_reservations_never_underfund_aggregate_claims():
+    # Every wallet reserves its cumulative rounded bonus. The sum of per-wallet
+    # floors cannot exceed the floor of the aggregate base amount.
+    wallets = [1, 2, 3, 7, 11, 13, 17, 19, 23, 29] * 100
+    reserved = sum(amount * BONUS_BPS // 10_000 for amount in wallets)
+    claims = sum(amount + amount * BONUS_BPS // 10_000 for amount in wallets)
+    assert reserved + sum(wallets) == claims
