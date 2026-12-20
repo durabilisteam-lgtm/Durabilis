@@ -16,7 +16,7 @@ import durabilis_chain as dc
 import shrincs
 
 from eth_tester import EthereumTester
-from eth_utils import to_checksum_address
+from eth_utils import to_checksum_address, keccak
 from eth_abi import encode as abi_encode
 from eth_utils import function_abi_to_4byte_selector
 from eth_account import Account
@@ -107,6 +107,13 @@ assert not isinstance(sig, shrincs.Err)
 ok = shrincs.shrincs_verify(challenge.encode(), sig, b'durabilis', pq_pk)
 print(f'SHRINCS PQ auth over registry challenge verifies: {ok in (True, 1)}')
 assert ok in (True, 1)
+
+# The local verifier has validated the current domain-separated challenge.
+# Attest the exact active binding (nonce + public-key hash) before the bonus claim.
+call(registry_addr, registry_abi, 'setPQVerified',
+     [wallet_addr, 1, keccak(pq_pk), True], deployer)
+assert hex2int(view(registry_addr, registry_abi, 'isVerified', [wallet_addr])) == 1
+print('registry PQ verification attested: True')
 
 # ---- presale contribution from wallet -------------------------------------------
 call(presale_addr, presale_abi, 'contribute', [], wallet_addr, value=1 * 10**18)
