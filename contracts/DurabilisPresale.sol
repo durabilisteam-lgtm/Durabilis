@@ -42,7 +42,7 @@ contract DurabilisPresale {
 
     /// Maximum presale outlay, including all potential PQ bonuses.
     uint256 public constant PRESALE_ALLOCATION = 300_000_000 ether;
-    /// Extra DURA (basis points) for wallets bound in the QuantumRegistry.
+    /// Extra DURA (basis points) for wallets independently verified in QuantumRegistry.
     uint256 public constant PQ_BONUS_BPS = 1200; // 12%
 
     /// Base allocation before bonuses, rounded down to token wei.
