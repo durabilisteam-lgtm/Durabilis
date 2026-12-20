@@ -101,5 +101,5 @@ On-chain smoke checks: `token.totalSupply() == 1e9 ether`, `registry.isBound(dep
 - [ ] `treasurySafe` is a multisig you control
 - [ ] `opensAt` is in the future at deploy time; `closesAt > opensAt`
 - [ ] Website `CONFIG` addresses match the deployed contracts
-- [ ] `finalize()` executed after close (or hard cap); claims open
+- [ ] `finalize()` executed after close (or hard cap) with soft cap met; claims open
 - [ ] If soft cap missed: `enableRefunds()` and communicate the refund path
