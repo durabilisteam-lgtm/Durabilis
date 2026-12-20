@@ -1,8 +1,7 @@
 # Durabilis Protocol Specification
 
-Version 1.0 — Durabilis application-layer protocol on BNB Smart Chain.
-Status: reference implementation complete; on-chain scope deliberately mirrors
-BIP 363's application-layer scope.
+Version 1.1 — Durabilis application-layer protocol on BNB Smart Chain.
+Status: experimental reference implementation; PQ verification is performed off-chain and attested by a trusted registry owner.
 
 ## 1. Overview
 
@@ -49,8 +48,9 @@ The public key is exactly the BIP 363 48-byte `PK = pk_seed ‖ sl_root ‖ sf_r
 challenge = "durabilis-pq-auth/v1/" ‖ hex(address) ‖ "/" ‖ nonce ‖ "/" ‖ chainId
 ```
 
-- `isBound(address)` — integration point for other contracts (the presale uses
-  it for the +12% PQ bonus).
+- `isBound(address)` — indicates only that a 48-byte public key is registered; it is NOT proof of PQ-key ownership.
+- `setPQVerified(address, bool)` — registry-owner attestation after an independent verifier has validated a SHRINCS signature over the current challenge.
+- `isVerified(address)` — integration point used by the presale for the +12% PQ bonus. Rebinding or unbinding clears verification.
 
 **Challenge semantics.** The nonce increments on every rebind, so a recorded
 SHRINCS signature over an old challenge cannot be replayed after key
@@ -58,15 +58,14 @@ rotation. `chainId` binds the challenge to the network (mainnet 56 / testnet
 97). The full challenge is signed by the wallet with the fixed SHRINCS
 context string `ctx = "durabilis"`.
 
-**Verification model.** A verifier (exchange, explorer, DAO tooling):
+**Verification model.** The registry does not perform SHRINCS verification on-chain. A trusted verifier/operator must:
 1. reads the subject's 48-byte pubkey from `getPQPubkey` / `PQBound` events,
 2. fetches `challengeFor(subject)`,
 3. asks the subject's wallet to `pq-sign` that exact string,
-4. verifies the SHRINCS signature against the pubkey with `ctx="durabilis"`.
+4. verifies the SHRINCS signature against the pubkey with `ctx="durabilis"`,
+5. only after successful verification, calls `setPQVerified(subject, true)` from the registry owner account.
 
-This is intentionally identical to how BIP 363 application-layer
-authentication is expected to work in Bitcoin wallets/services, transposed to
-a smart-contract registry.
+This is a trusted-attestor design, not trustless on-chain PQ verification. The registry owner can grant or revoke verification and is therefore a security-critical authority; production use requires multisig custody, a documented verifier process, independent review, and monitoring. The presale awards its bonus only to `isVerified` addresses.
 
 ## 4. Wallet PQ state management (BIP 363 state guide)
 
@@ -99,7 +98,7 @@ owner, no mint, no pause, no blacklist. See `contracts/DurabilisToken.sol`.
 - `finalize()` (owner, soft cap met, and either the close time reached or
   hard cap reached) sweeps BNB to the treasury safe and opens claims;
   `claim()` pays purchased DURA, +12% (bps 1200) extra if the claimer
-  `isBound` in the QuantumRegistry.
+  `isVerified` in the QuantumRegistry.
 - `enableRefunds()` can be enabled by the owner while the soft cap has not
   been met and the presale has not been finalized.
 - `enableRefunds()` + `refund()` path when the soft cap is missed: full BNB
