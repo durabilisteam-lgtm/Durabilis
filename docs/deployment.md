@@ -91,13 +91,16 @@ python scripts/manual_tests/test_contracts.py # local EVM lifecycle (requires et
 python scripts/manual_tests/test_integration.py # full-stack local EVM (requires eth-tester)
 ```
 
-On-chain smoke checks: `token.totalSupply() == 1e9 ether`, `registry.isBound(deployer)`,
-`presale.isOpen()`, `presale.quote(1e18) == 2400e18` before any raise.
+On-chain smoke checks: `token.totalSupply() == 1e9 ether`,
+`presale.PRESALE_ALLOCATION() == 300_000_000 ether`,
+`presale.PQ_BONUS_BPS() == 1200`, and
+`presale.stageRates(0) > presale.stageRates(1) > presale.stageRates(2)`.
+Before any raise, `presale.quote(1e18) == presale.stageRates(0)`.
 
 ## 7. Operational checklist
 
 - [ ] `totalSupply` reads exactly 1,000,000,000 DURA
-- [ ] Presale holds ≥ the full presale DURA allocation (300M) before opening
+- [ ] Presale holds ≥ 300M DURA before opening (the allocation ceiling includes potential PQ bonuses)
 - [ ] `treasurySafe` is a multisig you control
 - [ ] `opensAt` is in the future at deploy time; `closesAt > opensAt`
 - [ ] Website `CONFIG` addresses match the deployed contracts
