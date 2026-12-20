@@ -163,6 +163,14 @@ assert p == rates[0]
 committed = dec_uint(view(presale_addr, presale_abi, 'totalDuraCommitted'))
 assert committed == p + (p * 1200 // 10_000)
 
+# Repeated small purchases must reserve the cumulative per-wallet bonus,
+# not the sum of individually rounded-down bonuses.
+for _ in range(3):
+    call(presale_addr, presale_abi, 'contribute', [], buyer, value=10**16)
+p = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer]))
+expected_reserve = p + (p * 1200 // 10_000)
+assert dec_uint(view(presale_addr, presale_abi, 'totalDuraCommitted')) == expected_reserve
+
 # buyer2 contributes 2 BNB -> all at stage 1 (totalRaised was 1 BNB, cap 40)
 call(presale_addr, presale_abi, 'contribute', [], buyer2, value=2 * 10**18)
 p2 = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer2]))
@@ -186,21 +194,32 @@ except AssertionError as e:
         raise
 print('  finalize correctly reverts below the 40 BNB soft cap')
 
-# enable refunds and get buyer's BNB back
+# Refunds cannot be enabled while the sale window is still active.
+try:
+    call(presale_addr, presale_abi, 'enableRefunds', [], deployer)
+    raise AssertionError('early refunds must be blocked')
+except AssertionError as e:
+    if 'must be blocked' in str(e):
+        raise
+# The sale has ended below soft cap; refunds may now be enabled.
+t.time_travel(now + 3601)
 call(presale_addr, presale_abi, 'enableRefunds', [], deployer)
 b_before = t.get_balance(buyer)
 rcpt = call(presale_addr, presale_abi, 'refund', [], buyer)
 # net balance delta + gas consumed by the refund tx = true refunded amount
 refunded = t.get_balance(buyer) - b_before + rcpt['gas_used'] * 10**9
 print(f'  buyer refunded {refunded / 1e18} BNB (net of gas on local EVM)')
-assert refunded == 1 * 10**18
+assert refunded == 103 * 10**16
+assert dec_uint(view(presale_addr, presale_abi, 'totalRaised')) == 2 * 10**18
+assert dec_uint(view(presale_addr, presale_abi, 'totalDuraSold')) == dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer2]))
 
 # ---- 6) success path: reach soft cap, finalize, claim with PQ bonus --------
 print('== success path: soft cap reached, finalize, claim ==')
 # A refund-enabled sale is permanently closed. Start a fresh sale instance
 # for the successful path, and fund its independent 300M allocation.
+now2 = t.get_block_by_number('latest')['timestamp']
 presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
-                           [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+                           [token_addr, registry_addr, treasury, treasury, now2, now2 + 3600])
 presale2_addr, presale2_abi = deploy('DurabilisPresale', deployer, presale2_ctor)
 call(token_addr, token_abi, 'transfer', [presale2_addr, 300_000_000 * 10**18], deployer)
 presale_addr, presale_abi = presale2_addr, presale2_abi
@@ -231,7 +250,7 @@ except AssertionError as e:
 print('  early finalize correctly blocked before close')
 
 # Advance beyond the configured close time, then finalize.
-t.time_travel(now + 3601)
+t.time_travel(now2 + 3601)
 treasury_before = t.get_balance(treasury)
 call(presale_addr, presale_abi, 'finalize', [], deployer)
 swept = t.get_balance(treasury) - treasury_before
