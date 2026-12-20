@@ -235,7 +235,7 @@ w0 = whales[0]
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [w0]))
 call(presale_addr, presale_abi, 'claim', [], w0)
 got2 = dec_uint(view(token_addr, token_abi, 'balanceOf', [w0])) - bal_before
-print(f'  unbound whale claimed {got2 / 1e18:,.0f} DURA (4800, no PQ bonus)')
-assert got2 == 4800 * 10**18, got2
+print(f'  unbound whale claimed {got2 / 1e18:,.6f} DURA (2 stage-1 base allocations, no PQ bonus)')
+assert got2 == 2 * rates[0], got2
 print()
 print('ALL CONTRACT LIFECYCLE TESTS PASSED')
