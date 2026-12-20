@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -177,3 +178,61 @@ def test_explicit_stateless_signing_does_not_create_or_advance_state(
     assert selected == [None]
     assert updated is None
     assert state_store.load_or_default().state_ctr == 0
+
+
+
+def test_concurrent_stateful_signing_uses_unique_counters(state_store, monkeypatch):
+    selected = []
+
+    def fake_sign(message, context, secret_key, state_ctr, state):
+        selected.append(state_ctr)
+        return b"stateful-test-signature"
+
+    monkeypatch.setattr(durabilis_chain.shrincs, "shrincs_sign", fake_sign)
+
+    def sign(index):
+        return durabilis_chain.pq_authorize(
+            b"test-secret-key",
+            f"challenge-{index}".encode(),
+            state_store=state_store,
+            stateless=False,
+        )
+
+    call_count = 24
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        results = list(executor.map(sign, range(call_count)))
+
+    assert all(signature == b"stateful-test-signature" for signature, _ in results)
+    assert sorted(selected) == list(range(call_count))
+    assert state_store.load().state_ctr == call_count
+
+
+def test_tampered_state_prevents_signing(state_store, monkeypatch):
+    state_store.save(PQState(state_ctr=7))
+
+    with open(state_store.path, encoding="utf-8") as handle:
+        blob = json.load(handle)
+    state_data = json.loads(blob["state"])
+    state_data["state_ctr"] = 8
+    blob["state"] = json.dumps(state_data, sort_keys=True)
+    with open(state_store.path, "w", encoding="utf-8") as handle:
+        json.dump(blob, handle)
+
+    signer_called = False
+
+    def fake_sign(message, context, secret_key, state_ctr, state):
+        nonlocal signer_called
+        signer_called = True
+        return b"must-not-be-produced"
+
+    monkeypatch.setattr(durabilis_chain.shrincs, "shrincs_sign", fake_sign)
+
+    with pytest.raises(TamperedStateError):
+        durabilis_chain.pq_authorize(
+            b"test-secret-key",
+            b"challenge with tampered state",
+            state_store=state_store,
+            stateless=False,
+        )
+
+    assert signer_called is False
