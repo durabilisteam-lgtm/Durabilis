@@ -97,11 +97,13 @@ assert len(pq_pk) == 48
 token_addr, token_abi = deploy('DurabilisToken', deployer, b'')
 registry_addr, registry_abi = deploy('QuantumRegistry', deployer, abi_encode(['address', 'address'], [token_addr, deployer]))
 
-# constructor(token, pqRegistry, treasury, treasurySafe, opensAt, closesAt)
+# constructor(token, pqRegistry, treasury, treasurySafe, adminSafe, opensAt, closesAt)
 now = t.get_block_by_number('latest')['timestamp']
 ctor = abi_encode(['address', 'address', 'address', 'address', 'address', 'uint64', 'uint64'],
                   [token_addr, registry_addr, treasury, treasury, deployer, now, now + 3600])
 presale_addr, presale_abi = deploy('DurabilisPresale', deployer, ctor)
+assert dec_uint(view(registry_addr, registry_abi, 'owner')) == int(deployer, 16)
+assert dec_uint(view(presale_addr, presale_abi, 'owner')) == int(deployer, 16)
 
 # ---- 2) token basics ------------------------------------------------------
 print('== token ==')
