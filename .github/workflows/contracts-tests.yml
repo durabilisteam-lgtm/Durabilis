@@ -48,6 +48,8 @@ jobs:
           git add contracts/build/
           if ! git diff --cached --quiet; then
             git commit -m "chore: regenerate compiled contract artifacts"
+            git fetch origin "${GITHUB_HEAD_REF}"
+            git rebase FETCH_HEAD
             git push origin "HEAD:${GITHUB_HEAD_REF}"
           fi
       - name: Upload compiled contract artifacts
