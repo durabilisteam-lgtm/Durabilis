@@ -134,17 +134,23 @@ assert ok is True or ok == 1
 
 # ---- 4) presale: contributions across stages -------------------------------
 print('== presale ==')
-# buyer (bound) contributes 1 BNB -> stage 1 (2400 DURA/BNB)
+# Confirm the contract exposes strictly ascending unit prices (descending DURA rates).
+rates = [dec_uint(view(presale_addr, presale_abi, 'stageRates', [i])) for i in range(3)]
+assert rates[0] > rates[1] > rates[2], rates
+assert dec_uint(view(presale_addr, presale_abi, 'PRESALE_ALLOCATION')) == 300_000_000 * 10**18
+assert dec_uint(view(presale_addr, presale_abi, 'PQ_BONUS_BPS')) == 1200
+
+# buyer (bound) contributes 1 BNB at stage 1.
 call(presale_addr, presale_abi, 'contribute', [], buyer, value=1 * 10**18)
 p = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer]))
-print(f'  buyer purchased = {p / 1e18} DURA for 1 BNB (stage 1)')
-assert p == 2400 * 10**18
+print(f'  buyer purchased = {p / 1e18:,.6f} base DURA for 1 BNB (stage 1)')
+assert p == rates[0]
 
 # buyer2 contributes 2 BNB -> all at stage 1 (totalRaised was 1 BNB, cap 40)
 call(presale_addr, presale_abi, 'contribute', [], buyer2, value=2 * 10**18)
 p2 = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer2]))
 print(f'  buyer2 purchased = {p2 / 1e18:,.0f} DURA for 2 BNB (stage 1)')
-assert p2 == 2 * 2400 * 10**18, p2
+assert p2 == 2 * rates[0], p2
 
 raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
 print(f'  totalRaised = {raised / 1e18} BNB')
@@ -207,12 +213,12 @@ swept = t.get_balance(treasury) - treasury_before
 print(f'  treasury swept {swept / 1e18} BNB on finalize (44 raised - 1 refunded)')
 assert swept == 43 * 10**18
 
-# buyer (PQ-bound) claims: 2400 purchased + 12% bonus = 2688 DURA
+# buyer (PQ-bound) claims the stage-1 base amount plus the 12% bonus.
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer]))
 call(presale_addr, presale_abi, 'claim', [], buyer)
 got = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer])) - bal_before
-print(f'  buyer claimed {got / 1e18:,.0f} DURA (2400 purchased + 12% PQ bonus = 2688)')
-assert got == 2400 * 10**18 * 112 // 100, got
+print(f'  buyer claimed {got / 1e18:,.6f} DURA (stage-1 base + 12% PQ bonus)')
+assert got == rates[0] * 112 // 100, got
 
 # whale (unbound) claims without bonus
 w0 = whales[0]
