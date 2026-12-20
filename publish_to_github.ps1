@@ -14,7 +14,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
 if (-not (Test-Path "README.md") -or -not (Test-Path "wallet/durabilis_cli.py")) {
-    throw "Yanlis klasordesiniz: README.md ve wallet/durabilis_cli.py bulunamadi."
+    throw "You are in the wrong folder: README.md and wallet/durabilis_cli.py were not found."
 }
 
 if (-not (Test-Path ".git")) {
@@ -44,12 +44,12 @@ if ($status) {
     git commit -m "Add Durabilis wallet source and release workflow"
     if ($LASTEXITCODE -ne 0) { throw "Commit olusturulamadi. Git kullanici adi/e-posta ayarlarini kontrol edin." }
 } else {
-    Write-Host "Yeni commit gerektiren dosya degisikligi yok." -ForegroundColor Yellow
+    Write-Host "There are no file changes that require a new commit." -ForegroundColor Yellow
 }
 
 git push -u origin main
 if ($LASTEXITCODE -ne 0) {
-    throw "Push basarisiz. GitHub oturumunu ve depo yazma iznini kontrol edin. Force push uygulanmadi."
+    throw "Push failed. Check your GitHub authentication and repository write permissions. No force push was performed."
 }
 
 Write-Host ""
