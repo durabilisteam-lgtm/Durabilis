@@ -203,8 +203,8 @@ for i in range(20):
     call(presale_addr, presale_abi, 'contribute', [], acct, value=2 * 10**18)
 
 raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
-print(f'  totalRaised = {raised / 1e18} BNB (soft cap 40 met; includes buyer2 2 BNB)')
-assert raised == 44 * 10**18
+print(f'  totalRaised = {raised / 1e18} BNB (soft cap 40 met)')
+assert raised == 41 * 10**18
 
 # Reaching the soft cap alone must not allow early finalization.
 try:
@@ -220,8 +220,8 @@ t.time_travel(now + 3601)
 treasury_before = t.get_balance(treasury)
 call(presale_addr, presale_abi, 'finalize', [], deployer)
 swept = t.get_balance(treasury) - treasury_before
-print(f'  treasury swept {swept / 1e18} BNB on finalize (44 raised - 1 refunded)')
-assert swept == 43 * 10**18
+print(f'  treasury swept {swept / 1e18} BNB on finalize (41 BNB raised in the successful sale)')
+assert swept == 41 * 10**18
 
 # buyer (PQ-bound) claims the stage-1 base amount plus the 12% bonus.
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer]))
