@@ -223,7 +223,7 @@ swept = t.get_balance(treasury) - treasury_before
 print(f'  treasury swept {swept / 1e18} BNB on finalize (41 BNB raised in the successful sale)')
 assert swept == 41 * 10**18
 
-# buyer (PQ-bound) claims the stage-1 base amount plus the 12% bonus.
+# buyer (independently verified PQ wallet) claims the stage-1 base amount plus the 12% bonus.
 bal_before = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer]))
 call(presale_addr, presale_abi, 'claim', [], buyer)
 got = dec_uint(view(token_addr, token_abi, 'balanceOf', [buyer])) - bal_before
