@@ -41,6 +41,8 @@ contract QuantumRegistry {
     //-------------------------------------------------------------------
     address public immutable token;
     mapping(address => Binding) public bindings;
+    address public immutable owner;
+    mapping(address => bool) public pqVerified;
 
     uint256 public constant PUBKEY_SIZE = 48;
 
@@ -49,9 +51,12 @@ contract QuantumRegistry {
     //-------------------------------------------------------------------
     event PQBound(address indexed owner, bytes pqPubkey, uint64 nonce, uint64 timestamp);
     event PQUnbound(address indexed owner, uint64 nonce, uint64 timestamp);
+    event PQVerificationSet(address indexed subject, bool verified, address indexed verifier);
 
     constructor(address token_) {
+        if (token_ == address(0)) revert ZeroAddress();
         token = token_;
+        owner = msg.sender;
     }
 
     //-------------------------------------------------------------------
@@ -64,6 +69,7 @@ contract QuantumRegistry {
         if (pqPubkey.length != PUBKEY_SIZE) revert InvalidPubkeySize();
         Binding storage b = bindings[msg.sender];
         b.nonce += 1;
+        pqVerified[msg.sender] = false;
         b.boundAt = uint64(block.timestamp);
         b.active = true;
         b.pkHash = keccak256(pqPubkey);
@@ -78,6 +84,7 @@ contract QuantumRegistry {
         Binding storage b = bindings[msg.sender];
         if (!b.active) revert NotBound();
         b.active = false;
+        pqVerified[msg.sender] = false;
         emit PQUnbound(msg.sender, b.nonce, uint64(block.timestamp));
     }
 
@@ -86,6 +93,19 @@ contract QuantumRegistry {
     //-------------------------------------------------------------------
     function isBound(address owner) external view returns (bool) {
         return bindings[owner].active && bindings[owner].pkHash != bytes32(0);
+    }
+
+    /// @notice Set only after an independent SHRINCS challenge verification.
+    /// @dev The owner is an explicit trusted attestor; this contract does not verify SHRINCS.
+    function setPQVerified(address subject, bool verified) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (verified && (!bindings[subject].active || bindings[subject].pkHash == bytes32(0))) revert NotBound();
+        pqVerified[subject] = verified;
+        emit PQVerificationSet(subject, verified, msg.sender);
+    }
+
+    function isVerified(address subject) external view returns (bool) {
+        return pqVerified[subject] && bindings[subject].active;
     }
 
     function getPQPubkey(address owner) external view returns (bytes memory) {
@@ -153,4 +173,6 @@ contract QuantumRegistry {
     //-------------------------------------------------------------------
     error InvalidPubkeySize();
     error NotBound();
+    error NotOwner();
+    error ZeroAddress();
 }
