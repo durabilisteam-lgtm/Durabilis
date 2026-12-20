@@ -28,6 +28,7 @@ import secrets
 import hashlib
 import hmac
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 # -- vendored BIP 363 reference implementation ------------------------------
@@ -162,6 +163,35 @@ class StateStore:
 
     def _mac(self, payload: bytes) -> str:
         return hmac.new(self.mac_key, payload, hashlib.sha256).hexdigest()
+
+    @contextmanager
+    def locked(self):
+        """Serialize stateful signing across threads and processes."""
+        lock_path = self.path + '.lock'
+        lock_dir = os.path.dirname(os.path.abspath(lock_path))
+        os.makedirs(lock_dir, exist_ok=True)
+        with open(lock_path, 'a+b') as lock_file:
+            if os.name == 'nt':
+                import msvcrt
+                lock_file.seek(0)
+                if lock_file.read(1) == b'':
+                    lock_file.seek(0)
+                    lock_file.write(b'0')
+                    lock_file.flush()
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    lock_file.seek(0)
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
     def save(self, st: PQState):
         # Include the write timestamp in the authenticated payload before it
