@@ -14,8 +14,10 @@ pragma solidity 0.8.28;
  *   1. A BNB Chain address registers its 48-byte SHRINCS public key.
  *   2. A SHRINCS signature over a challenge (auth message, nonce and chainId)
  *      proves ownership of the PQ key to any verifier (wallet, exchange, DAO).
- *   3. The on-chain `isBound` flag marks addresses whose PQ key is registered;
- *      contracts and UIs (like the presale) can require or reward binding.
+ *   3. `isBound` only marks that a key is registered; `isVerified` is set
+ *      by the trusted administrator only after an independent off-chain
+ *      SHRINCS challenge verification. The presale rewards `isVerified`, not
+ *      a bare key registration.
  *
  * The registry never verifies SHRINCS signatures on-chain: a full SHRINCS
  * verify costs thousands of SHA-256 compressions (BIP 363: 255–2792 per
