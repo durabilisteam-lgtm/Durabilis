@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -181,6 +183,20 @@ def test_explicit_stateless_signing_does_not_create_or_advance_state(
 
 
 
+
+def _reserve_state_counter_in_process(path, mac_key, start_event, results):
+    store = StateStore(path, mac_key)
+    if not start_event.wait(timeout=15):
+        raise RuntimeError("Timed out waiting for concurrent test start")
+    with store.locked():
+        state = store.load_or_default()
+        selected = state.state_ctr
+        time.sleep(0.02)
+        state.state_ctr += 1
+        store.save(state)
+    results.put(selected)
+
+
 def test_concurrent_stateful_signing_uses_unique_counters(state_store, monkeypatch):
     selected = []
 
@@ -236,3 +252,29 @@ def test_tampered_state_prevents_signing(state_store, monkeypatch):
         )
 
     assert signer_called is False
+
+
+def test_state_store_lock_serializes_multiple_processes(state_store):
+    context = multiprocessing.get_context("spawn")
+    start_event = context.Event()
+    results = context.Queue()
+    process_count = 6
+    processes = [
+        context.Process(
+            target=_reserve_state_counter_in_process,
+            args=(state_store.path, state_store.mac_key, start_event, results),
+        )
+        for _ in range(process_count)
+    ]
+
+    for process in processes:
+        process.start()
+    start_event.set()
+
+    selected_counters = [results.get(timeout=30) for _ in processes]
+    for process in processes:
+        process.join(timeout=30)
+        assert process.exitcode == 0
+
+    assert sorted(selected_counters) == list(range(process_count))
+    assert StateStore(state_store.path, state_store.mac_key).load().state_ctr == process_count
