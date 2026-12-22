@@ -170,23 +170,43 @@ class StateStore:
         lock_path = self.path + '.lock'
         lock_dir = os.path.dirname(os.path.abspath(lock_path))
         os.makedirs(lock_dir, exist_ok=True)
-        with open(lock_path, 'a+b') as lock_file:
-            if os.name == 'nt':
-                import msvcrt
-                lock_file.seek(0)
-                if lock_file.read(1) == b'':
-                    lock_file.seek(0)
-                    lock_file.write(b'0')
-                    lock_file.flush()
-                lock_file.seek(0)
-                msvcrt.locking(lock_file.fileno(), msvcrt.LK_LOCK, 1)
+        if os.name == 'nt':
+            # Windows byte-range locks can fail when concurrent processes open
+            # the same lock file. A named kernel mutex provides reliable
+            # thread- and process-wide exclusion without sharing a file handle.
+            import ctypes
+            lock_name = 'Local\\DurabilisState-' + hashlib.sha256(
+                os.path.abspath(lock_path).casefold().encode('utf-8')
+            ).hexdigest()
+            kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+            kernel32.CreateMutexW.argtypes = (
+                ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p
+            )
+            kernel32.CreateMutexW.restype = ctypes.c_void_p
+            kernel32.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+            kernel32.WaitForSingleObject.restype = ctypes.c_uint
+            kernel32.ReleaseMutex.argtypes = (ctypes.c_void_p,)
+            kernel32.ReleaseMutex.restype = ctypes.c_bool
+            kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+            kernel32.CloseHandle.restype = ctypes.c_bool
+
+            handle = kernel32.CreateMutexW(None, False, lock_name)
+            if not handle:
+                raise ctypes.WinError(ctypes.get_last_error())
+            try:
+                wait_result = kernel32.WaitForSingleObject(handle, 0xFFFFFFFF)
+                if wait_result not in (0x00000000, 0x00000080):
+                    raise ctypes.WinError(ctypes.get_last_error())
                 try:
                     yield
                 finally:
-                    lock_file.seek(0)
-                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
+                    if not kernel32.ReleaseMutex(handle):
+                        raise ctypes.WinError(ctypes.get_last_error())
+            finally:
+                kernel32.CloseHandle(handle)
+        else:
+            import fcntl
+            with open(lock_path, 'a+b') as lock_file:
                 fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
                 try:
                     yield
