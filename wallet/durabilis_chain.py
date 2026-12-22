@@ -90,10 +90,9 @@ class Contract:
 def pq_authorize(seckey, message: bytes, state_store=None, stateless=False):
     """Produce a SHRINCS signature with BIP 363 state management.
 
-    store-then-sign: if a state_store is given and stateless=False, the
-    counter is incremented and durably written BEFORE the signature is
-    produced. On exhaustion, the record is written and the stateless path
-    is used.
+    Stateful operations hold an inter-process lock from state loading through
+    signing, preventing concurrent callers from selecting the same leaf.
+    The counter is durably committed before the signer is invoked.
     """
     if stateless or state_store is None:
         sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, None, None)
@@ -101,28 +100,29 @@ def pq_authorize(seckey, message: bytes, state_store=None, stateless=False):
             raise RuntimeError(f'SHRINCS sign failed: {sig}')
         return sig, None
 
-    st = state_store.load_or_default()
-    if st.exhausted:
-        sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, None, None)
+    with state_store.locked():
+        st = state_store.load_or_default()
+        if st.exhausted:
+            sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, None, None)
+            if isinstance(sig, shrincs.Err):
+                raise RuntimeError(f'SHRINCS sign failed: {sig}')
+            return sig, st
+
+        # Commit the selected leaf as consumed before invoking the signer.
+        ctr = st.state_ctr
+        st.state_ctr += 1
+        st.last_signature_at = time.time()
+        if st.state_ctr > MAX_STATEFUL:
+            st.exhausted = True
+        state_store.save(st)
+        sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, ctr, None)
+        if isinstance(sig, shrincs.Err):
+            st.exhausted = True
+            state_store.save(st)
+            sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, None, None)
         if isinstance(sig, shrincs.Err):
             raise RuntimeError(f'SHRINCS sign failed: {sig}')
         return sig, st
-    # choose counter and commit it BEFORE signing (store-then-sign)
-    ctr = st.state_ctr
-    st.state_ctr += 1
-    st.last_signature_at = time.time()
-    if st.state_ctr > MAX_STATEFUL:
-        st.exhausted = True
-    state_store.save(st)
-    sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, ctr, None)
-    if isinstance(sig, shrincs.Err):
-        # leaf select failed (counter beyond tree) -> fall back to stateless
-        st.exhausted = True
-        state_store.save(st)
-        sig = shrincs.shrincs_sign(message, PQ_CONTEXT, seckey, None, None)
-    if isinstance(sig, shrincs.Err):
-        raise RuntimeError(f'SHRINCS sign failed: {sig}')
-    return sig, st
 
 MAX_STATEFUL = 255  # unbalanced tree depth 255 = 255 usable leaves
 

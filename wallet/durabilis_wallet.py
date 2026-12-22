@@ -28,6 +28,7 @@ import secrets
 import hashlib
 import hmac
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 # -- vendored BIP 363 reference implementation ------------------------------
@@ -163,16 +164,68 @@ class StateStore:
     def _mac(self, payload: bytes) -> str:
         return hmac.new(self.mac_key, payload, hashlib.sha256).hexdigest()
 
+    @contextmanager
+    def locked(self):
+        """Serialize stateful signing across threads and processes."""
+        lock_path = self.path + '.lock'
+        lock_dir = os.path.dirname(os.path.abspath(lock_path))
+        os.makedirs(lock_dir, exist_ok=True)
+        if os.name == 'nt':
+            # Windows byte-range locks can fail when concurrent processes open
+            # the same lock file. A named kernel mutex provides reliable
+            # thread- and process-wide exclusion without sharing a file handle.
+            import ctypes
+            lock_name = 'Local\\DurabilisState-' + hashlib.sha256(
+                os.path.abspath(lock_path).casefold().encode('utf-8')
+            ).hexdigest()
+            kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+            kernel32.CreateMutexW.argtypes = (
+                ctypes.c_void_p, ctypes.c_bool, ctypes.c_wchar_p
+            )
+            kernel32.CreateMutexW.restype = ctypes.c_void_p
+            kernel32.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+            kernel32.WaitForSingleObject.restype = ctypes.c_uint
+            kernel32.ReleaseMutex.argtypes = (ctypes.c_void_p,)
+            kernel32.ReleaseMutex.restype = ctypes.c_bool
+            kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+            kernel32.CloseHandle.restype = ctypes.c_bool
+
+            handle = kernel32.CreateMutexW(None, False, lock_name)
+            if not handle:
+                raise ctypes.WinError(ctypes.get_last_error())
+            try:
+                wait_result = kernel32.WaitForSingleObject(handle, 0xFFFFFFFF)
+                if wait_result not in (0x00000000, 0x00000080):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                try:
+                    yield
+                finally:
+                    if not kernel32.ReleaseMutex(handle):
+                        raise ctypes.WinError(ctypes.get_last_error())
+            finally:
+                kernel32.CloseHandle(handle)
+        else:
+            import fcntl
+            with open(lock_path, 'a+b') as lock_file:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
     def save(self, st: PQState):
-        payload = st.to_json().encode()
-        blob = json.dumps({'state': st.to_json(), 'mac': self._mac(payload)})
+        # Include the write timestamp in the authenticated payload before it
+        # is written, so the in-memory state and persisted state stay aligned.
+        st.last_state_write = time.time()
+        state_json = st.to_json()
+        payload = state_json.encode()
+        blob = json.dumps({'state': state_json, 'mac': self._mac(payload)})
         tmp = self.path + '.tmp'
         with open(tmp, 'w') as f:
             f.write(blob)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.path)  # atomic
-        st.last_state_write = time.time()
 
     def load(self):
         with open(self.path) as f:
