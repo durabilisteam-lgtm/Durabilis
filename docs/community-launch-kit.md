@@ -24,7 +24,6 @@ Review the code, reproduce the documented tests, and open a focused issue with f
 
 - Repository: https://github.com/durabilisteam-lgtm/Durabilis
 - Issues: https://github.com/durabilisteam-lgtm/Durabilis/issues
-- Discussions: https://github.com/durabilisteam-lgtm/Durabilis/discussions
 - Documentation: https://github.com/durabilisteam-lgtm/Durabilis/tree/main/docs
 
 Do not publish a website, social account, chat invite, audit report, release, or deployed contract address unless the project maintainers have verified that exact destination and its current status.
