@@ -88,17 +88,19 @@ explorers).
 **QuantumRegistry.** An on-chain directory mapping each address to its
 48-byte SHRINCS public key. `bind`/`unbind` manage the mapping; each binding
 increments a nonce; `challengeFor(addr)` returns the canonical challenge
-string that verifiers ask the wallet to sign. The registry also exposes
-`isBound`, which the presale uses for its PQ bonus — the first token-launch
-incentive that rewards users for being quantum-ready.
+string that verifiers ask the wallet to sign. The registry exposes `isBound` to indicate that a key is registered and
+`isVerified` to indicate that a trusted verifier has independently checked a
+current SHRINCS challenge. The presale awards its PQ bonus only when
+`isVerified` is true; a key registration alone is not sufficient.
 
 **Presale.** Three ascending-price stages use a 3:2:1 DURA-per-BNB rate ratio
 across cumulative BNB thresholds of 40/100/200 BNB. The 300,000,000 DURA
 presale allocation includes all potential 12% PQ bonuses. The 200 BNB hard
 cap, 40 BNB soft cap, 2 BNB per-wallet cap and 0.01 BNB minimum are unchanged.
-If the soft cap is missed, contributions are refunded in full. Claims open at
-finalization; an active QuantumRegistry binding at claim time qualifies the
-buyer for the 12% bonus. No inflation is created.
+If the soft cap is missed, contributions are refunded in full after the sale
+window closes. Claims open at finalization; a current SHRINCS registration
+independently verified and attested in QuantumRegistry at claim time qualifies
+the buyer for the 12% bonus. No inflation is created.
 
 **Wallet.** A hybrid dual-key wallet: one BIP 39 mnemonic derives both the
 secp256k1 key (BIP 32/44, standard EVM address) and the SHRINCS key
@@ -150,11 +152,11 @@ undistributed.
   crossing a stage boundary. The website mirrors the same stage rates.
 - **Bonus and allocation ceiling.** Every contribution reserves its base DURA
   plus a potential 12% bonus against the 300M presale ceiling. Only wallets
-  with an active QuantumRegistry binding at claim time receive the bonus.
+  with `isVerified` set after independent SHRINCS challenge verification receive the bonus.
   The incentive is available in all three stages; it is not limited to an
   early-buyer tier.
-- **Refunds.** If the soft cap (40 BNB) is missed, the owner enables
-  refunds and every contributor can withdraw their full BNB — no fees, no
+- **Refunds.** If the soft cap (40 BNB) is missed, the owner can enable refunds only after
+  the sale window closes, and every contributor can withdraw their full BNB — no fees, no
   burns, nothing confiscated.
 
 ## 6. Security model & honest scope

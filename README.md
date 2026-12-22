@@ -17,10 +17,11 @@ Durabilis keeps exactly that scope and ports it to BNB Smart Chain:
 
 1. `QuantumRegistry` stores each address's 48-byte SHRINCS public key on-chain
    (hash on-chain, raw key in events).
-2. The wallet produces SHRINCS signatures over registry challenges
-   ("durabilis-pq-auth/v1/…"), verified off-chain by any party — mirroring
-   BIP 363's application-layer model, where verification happens in wallets
-   and services rather than in consensus.
+2. The wallet produces SHRINCS signatures over the domain-separated v2 registry
+   challenge, which binds the wallet address, registry contract, current nonce,
+   and chain ID. A trusted off-chain verifier checks the signature; the
+   registry's multisig administrator attests the result on-chain. This is an
+   explicit trusted-attestor model, not trustless on-chain verification.
 3. Full state management follows the BIP 363 state guide: store-then-sign,
    durable counters, exhaustion records, stateless fallback.
 

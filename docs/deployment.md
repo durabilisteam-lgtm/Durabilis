@@ -1,108 +1,87 @@
 # Durabilis Deployment Guide
 
-Step-by-step deployment of the three contracts to BNB Smart Chain and wiring
-the website + wallet to them.
+## Deployment status
 
-## 0. Prerequisites
+Durabilis currently supports controlled deployment to **BNB Smart Chain Testnet only** (chain ID `97`). This guide is not authorization to deploy to mainnet or open a public presale. Do not use real funds.
 
-- Node with an RPC endpoint for BNB Smart Chain (own node or a provider).
-- A deployer account with BNB for gas (contracts are small; ~0.02 BNB is
-  plenty at 3 gwei).
-- solc 0.8.28 (this repository's `contracts/build/` already contains the
-  compiled artifacts, or recompile with `scripts/compile_contracts.py`).
-- Python 3.10+ with `eth-account`, `eth-abi`, `cryptography`.
+The recommended deployment path is the MetaMask browser utility:
 
-## 1. Deploy order
+- Page: `website/testnet-deployer.html`
+- Detailed procedure: [MetaMask BNB Testnet Deployment](metamask-testnet-deployment.md)
+- Readiness and security gates: [Testnet Deployment Readiness](testnet-deployment-readiness.md)
 
-Deploy in this exact order (the registry takes the token address; the presale
-takes all three):
+## Testnet configuration
 
-1. **DurabilisToken** — no constructor args.
-2. **QuantumRegistry** — constructor `(token)`.
-3. **DurabilisPresale** — constructor `(token, pqRegistry, treasury, treasurySafe, opensAt, closesAt)`.
+- Network: BNB Smart Chain Testnet
+- Chain ID: `97`
+- Testnet deployer: `0x1e1229edeD3A3520Cb424e4Df8D526b6B0c39e15`
+- Testnet treasury and treasury-safe destination: `0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38`
+- Administrator: a separately deployed Gnosis Safe-compatible BNB Testnet contract with at least two owners and a threshold of at least 2
+- Presale window: `2027-02-01 00:00:00 UTC` through `2027-05-02 00:00:00 UTC` (90 days)
 
-## 2. Deployment (Python)
+The selected treasury destination is an ordinary wallet and is for testnet exercises only. It is not approved for mainnet proceeds and must not be used as the Registry or Presale administrator.
 
-```python
-from eth_account import Account
-from durabilis_chain import RPC, Contract, _load_abi
+## Prepare and validate
 
-acct = Account.from_key(HEX_PRIVATE_KEY)
-rpc = RPC('https://bsc-dataseed.binance.org', 56)
-
-def deploy(name, args):
-    with open(f'../contracts/build/{name}.bin') as f:
-        bytecode = f.read().strip()
-    with open(f'../contracts/build/{name}.abi.json') as f:
-        import json; abi = json.load(f)
-    ctor = ''  # encode args if any
-    tx = {'from': acct.address, 'data': '0x' + bytecode + ctor,
-          'gas': 3_000_000, 'gasPrice': 3 * 10**9,
-          'nonce': rpc.call('eth_getTransactionCount', [acct.address, 'latest']),
-          'chainId': 56}
-    from eth_abi import encode as abi_encode
-    # ... sign & send; receipt['contract_address'] is the deployed address
-```
-
-(A production deployment script is intentionally not included yet. Do not deploy to mainnet until the contracts, token economics, and signing flows have been reviewed and independently audited.)
-
-Record the three addresses.
-
-## 3. Post-deployment setup
-
-1. **Fund the presale.** The token deployer holds all 1B DURA. Transfer the
-   presale allocation to the presale contract:
-   `token.transfer(presale, 300_000_000e18)`.
-2. **Set treasury addresses.** `treasury` (token rescue recipient) and
-   `treasurySafe` (BNB sweep recipient) are constructor-immutable; choose
-   them before deploying (a multisig is recommended).
-3. **Presale schedule.** `opensAt`/`closesAt` are constructor args (unix
-   seconds). The presale accepts contributions only inside that window.
-
-## 4. Wire the website
-
-Edit `website/index.html` `CONFIG`:
-
-```js
-tokenAddress:     '0x…',   // DurabilisToken
-presaleAddress:   '0x…',   // DurabilisPresale
-registryAddress: '0x…',   // QuantumRegistry
-```
-
-Then host `index.html` anywhere static (any web server, IPFS, or BNB
-Chain-domain fronting a bucket). No build step; the page is self-contained.
-
-## 5. Wire the wallet
+From the repository root:
 
 ```bash
-cd wallet
-python3 durabilis_cli.py bind --registry 0x… --file my.keystore.json   # register PQ key
-python3 durabilis_cli.py contribute --presale 0x… --file my.keystore.json 0.5
-python3 durabilis_cli.py claim --presale 0x… --file my.keystore.json
+npm ci
+python scripts/compile_contracts.py
+python -m pytest -q
+python scripts/manual_tests/test_wallet.py
+python scripts/manual_tests/test_contracts.py
+python scripts/manual_tests/test_integration.py
 ```
 
-## 6. Verify the deployment
+The GitHub Actions workflows also compile Solidity 0.8.28, check deployment and website JavaScript syntax, and run the Python, wallet, local-EVM, and integration suites.
 
-```bash
-python3 -m pytest -q                         # portable baseline tests
-python scripts/manual_tests/test_shrincs.py  # extended SHRINCS checks
-python scripts/manual_tests/test_wallet.py  # wallet + state checks (requires dependencies)
-python scripts/manual_tests/test_contracts.py # local EVM lifecycle (requires eth-tester)
-python scripts/manual_tests/test_integration.py # full-stack local EVM (requires eth-tester)
-```
+## Deploy with MetaMask
 
-On-chain smoke checks: `token.totalSupply() == 1e9 ether`,
-`presale.PRESALE_ALLOCATION() == 300_000_000 ether`,
-`presale.PQ_BONUS_BPS() == 1200`, and
-`presale.stageRates(0) > presale.stageRates(1) > presale.stageRates(2)`.
-Before any raise, `presale.quote(1e18) == presale.stageRates(0)`.
+1. Start a local static server from the repository root:
 
-## 7. Operational checklist
+   ```bash
+   python -m http.server 8080 --directory website
+   ```
 
-- [ ] `totalSupply` reads exactly 1,000,000,000 DURA
-- [ ] Presale holds ≥ 300M DURA before opening (the allocation ceiling includes potential PQ bonuses)
-- [ ] `treasurySafe` is a multisig you control
-- [ ] `opensAt` is in the future at deploy time; `closesAt > opensAt`
-- [ ] Website `CONFIG` addresses match the deployed contracts
-- [ ] `finalize()` executed after close (or hard cap) with soft cap met; claims open
-- [ ] If soft cap missed: `enableRefunds()` and communicate the refund path
+2. Open `http://localhost:8080/testnet-deployer.html` in a browser with MetaMask.
+3. Connect the configured testnet deployer account and confirm chain ID `97`.
+4. Enter the separately deployed BNB Testnet administrator Safe address. The page checks contract code, owner count, and threshold; an ordinary EOA is rejected.
+5. Confirm the immutable schedule and treasury destinations.
+6. Approve the separate deployment transactions in MetaMask:
+   - `DurabilisToken`
+   - `QuantumRegistry`
+   - `DurabilisPresale`
+7. Run the on-chain verification. The funding action remains disabled unless the token supply, contract links, administrator, treasury values, and schedule all match.
+8. Only after verification, approve the separate transfer of exactly `300,000,000 DURA` to the presale escrow.
+9. Save the deployment record and verify every transaction and contract address on [BNB Testnet Explorer](https://testnet.bscscan.com/).
+
+The browser utility does not request or handle a private key or recovery phrase. Never enter a wallet seed phrase or private key into the website.
+
+## Python deployment alternative
+
+`scripts/deploy_bsc_testnet.py` is a testnet-only utility. It checks the RPC chain ID and the administrator Safe, and it defaults to dry-run mode. Broadcasting requires the explicit `--broadcast` flag and a testnet-only deployer key supplied through a protected local environment or secret manager. Never place credentials in source files, command history, GitHub commits, or chat messages.
+
+Prefer the MetaMask utility unless there is a specific operational reason to use the Python script.
+
+## Contract deployment order and constructor settings
+
+1. `DurabilisToken` — no constructor arguments; fixed supply of 1,000,000,000 DURA.
+2. `QuantumRegistry` — token address and administrator Safe address.
+3. `DurabilisPresale` — token address, registry address, treasury, treasury-safe, administrator Safe, opening timestamp, and closing timestamp.
+
+The presale accepts contributions only after the complete 300,000,000 DURA allocation is escrowed. The allocation includes all potential 12% PQ bonuses. Stage DURA-per-BNB rates decrease in a 3:2:1 ratio, so the unit price rises at each stage.
+
+## Mainnet and public-sale blockers
+
+Do not deploy to mainnet or enable a public sale until all of the following are independently completed:
+
+- Independent smart-contract and cryptographic security audits with findings resolved.
+- Production treasury multisig with documented owners, threshold, recovery, and operating procedures.
+- Independent review of the off-chain SHRINCS verifier, attestation authorization, monitoring, and incident response.
+- Reconciliation and approval of token allocation, sale terms, legal requirements, and public disclosures.
+- Reproducible release artifacts, deployment records, and verified source for every deployed contract.
+
+The QuantumRegistry does not verify SHRINCS signatures on-chain. Its `isVerified` status relies on a trusted off-chain verifier and administrator attestation. This is not trustless PQ verification and must be described accurately.
+
+Automated tests are regression checks, not an independent audit or production-readiness certification.

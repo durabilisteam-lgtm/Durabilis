@@ -95,13 +95,15 @@ sk, pq_pk = kp
 assert len(pq_pk) == 48
 
 token_addr, token_abi = deploy('DurabilisToken', deployer, b'')
-registry_addr, registry_abi = deploy('QuantumRegistry', deployer, enc_addr(token_addr))
+registry_addr, registry_abi = deploy('QuantumRegistry', deployer, abi_encode(['address', 'address'], [token_addr, deployer]))
 
-# constructor(token, pqRegistry, treasury, treasurySafe, opensAt, closesAt)
+# constructor(token, pqRegistry, treasury, treasurySafe, adminSafe, opensAt, closesAt)
 now = t.get_block_by_number('latest')['timestamp']
-ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
-                  [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+ctor = abi_encode(['address', 'address', 'address', 'address', 'address', 'uint64', 'uint64'],
+                  [token_addr, registry_addr, treasury, treasury, deployer, now, now + 3600])
 presale_addr, presale_abi = deploy('DurabilisPresale', deployer, ctor)
+assert dec_uint(view(registry_addr, registry_abi, 'owner')) == int(deployer, 16)
+assert dec_uint(view(presale_addr, presale_abi, 'owner')) == int(deployer, 16)
 
 # ---- 2) token basics ------------------------------------------------------
 print('== token ==')
@@ -112,8 +114,13 @@ sym = dec_str(view(token_addr, token_abi, 'symbol'))
 print('  symbol =', sym)
 assert sym == 'DURA'
 
+# The presale must remain closed until its complete allocation is escrowed.
+assert dec_uint(view(presale_addr, presale_abi, 'isFunded')) == 0
+assert dec_uint(view(presale_addr, presale_abi, 'isOpen')) == 0
 # fund the presale: 300M DURA allocation
 call(token_addr, token_abi, 'transfer', [presale_addr, 300_000_000 * 10**18], deployer)
+assert dec_uint(view(presale_addr, presale_abi, 'isFunded')) == 1
+assert dec_uint(view(presale_addr, presale_abi, 'isOpen')) == 1
 
 # ---- 3) PQ binding --------------------------------------------------------
 print('== quantum registry ==')
@@ -163,6 +170,14 @@ assert p == rates[0]
 committed = dec_uint(view(presale_addr, presale_abi, 'totalDuraCommitted'))
 assert committed == p + (p * 1200 // 10_000)
 
+# Repeated small purchases must reserve the cumulative per-wallet bonus,
+# not the sum of individually rounded-down bonuses.
+for _ in range(3):
+    call(presale_addr, presale_abi, 'contribute', [], buyer, value=10**16)
+p = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer]))
+expected_reserve = p + (p * 1200 // 10_000)
+assert dec_uint(view(presale_addr, presale_abi, 'totalDuraCommitted')) == expected_reserve
+
 # buyer2 contributes 2 BNB -> all at stage 1 (totalRaised was 1 BNB, cap 40)
 call(presale_addr, presale_abi, 'contribute', [], buyer2, value=2 * 10**18)
 p2 = dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer2]))
@@ -171,7 +186,7 @@ assert p2 == 2 * rates[0], p2
 
 raised = dec_uint(view(presale_addr, presale_abi, 'totalRaised'))
 print(f'  totalRaised = {raised / 1e18} BNB')
-assert raised == 3 * 10**18
+assert raised == 303 * 10**16
 
 # ---- 5) finalize + claim with PQ bonus ------------------------------------
 print('== finalize & claim ==')
@@ -186,21 +201,32 @@ except AssertionError as e:
         raise
 print('  finalize correctly reverts below the 40 BNB soft cap')
 
-# enable refunds and get buyer's BNB back
+# Refunds cannot be enabled while the sale window is still active.
+try:
+    call(presale_addr, presale_abi, 'enableRefunds', [], deployer)
+    raise AssertionError('early refunds must be blocked')
+except AssertionError as e:
+    if 'must be blocked' in str(e):
+        raise
+# The sale has ended below soft cap; refunds may now be enabled.
+t.time_travel(now + 3601)
 call(presale_addr, presale_abi, 'enableRefunds', [], deployer)
 b_before = t.get_balance(buyer)
 rcpt = call(presale_addr, presale_abi, 'refund', [], buyer)
 # net balance delta + gas consumed by the refund tx = true refunded amount
 refunded = t.get_balance(buyer) - b_before + rcpt['gas_used'] * 10**9
 print(f'  buyer refunded {refunded / 1e18} BNB (net of gas on local EVM)')
-assert refunded == 1 * 10**18
+assert refunded == 103 * 10**16
+assert dec_uint(view(presale_addr, presale_abi, 'totalRaised')) == 2 * 10**18
+assert dec_uint(view(presale_addr, presale_abi, 'totalDuraSold')) == dec_uint(view(presale_addr, presale_abi, 'purchasedDura', [buyer2]))
 
 # ---- 6) success path: reach soft cap, finalize, claim with PQ bonus --------
 print('== success path: soft cap reached, finalize, claim ==')
 # A refund-enabled sale is permanently closed. Start a fresh sale instance
 # for the successful path, and fund its independent 300M allocation.
-presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'uint64', 'uint64'],
-                           [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+now2 = t.get_block_by_number('latest')['timestamp']
+presale2_ctor = abi_encode(['address', 'address', 'address', 'address', 'address', 'uint64', 'uint64'],
+                           [token_addr, registry_addr, treasury, treasury, deployer, now2, now2 + 3600])
 presale2_addr, presale2_abi = deploy('DurabilisPresale', deployer, presale2_ctor)
 call(token_addr, token_abi, 'transfer', [presale2_addr, 300_000_000 * 10**18], deployer)
 presale_addr, presale_abi = presale2_addr, presale2_abi
@@ -231,7 +257,7 @@ except AssertionError as e:
 print('  early finalize correctly blocked before close')
 
 # Advance beyond the configured close time, then finalize.
-t.time_travel(now + 3601)
+t.time_travel(now2 + 3601)
 treasury_before = t.get_balance(treasury)
 call(presale_addr, presale_abi, 'finalize', [], deployer)
 swept = t.get_balance(treasury) - treasury_before

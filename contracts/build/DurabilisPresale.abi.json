@@ -22,6 +22,11 @@
         "type": "address"
       },
       {
+        "internalType": "address",
+        "name": "owner_",
+        "type": "address"
+      },
+      {
         "internalType": "uint64",
         "name": "opensAt_",
         "type": "uint64"
@@ -77,7 +82,17 @@
   },
   {
     "inputs": [],
+    "name": "PresaleAllocationExceeded",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "PresaleClosed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RefundsAlreadyEnabled",
     "type": "error"
   },
   {
@@ -268,7 +283,39 @@
   },
   {
     "inputs": [],
+    "name": "PRESALE_ALLOCATION",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "SOFT_CAP_BNB",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "bonusReserved",
     "outputs": [
       {
         "internalType": "uint256",
@@ -355,6 +402,19 @@
   {
     "inputs": [],
     "name": "finalized",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "isFunded",
     "outputs": [
       {
         "internalType": "bool",
@@ -534,6 +594,19 @@
         "internalType": "contract IDURAToken",
         "name": "",
         "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalDuraCommitted",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",

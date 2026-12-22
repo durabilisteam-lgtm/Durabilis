@@ -14,8 +14,10 @@ pragma solidity 0.8.28;
  *   1. A BNB Chain address registers its 48-byte SHRINCS public key.
  *   2. A SHRINCS signature over a challenge (auth message, nonce and chainId)
  *      proves ownership of the PQ key to any verifier (wallet, exchange, DAO).
- *   3. The on-chain `isBound` flag marks addresses whose PQ key is registered;
- *      contracts and UIs (like the presale) can require or reward binding.
+ *   3. `isBound` only marks that a key is registered; `isVerified` is set
+ *      by the trusted administrator only after an independent off-chain
+ *      SHRINCS challenge verification. The presale rewards `isVerified`, not
+ *      a bare key registration.
  *
  * The registry never verifies SHRINCS signatures on-chain: a full SHRINCS
  * verify costs thousands of SHA-256 compressions (BIP 363: 255–2792 per
@@ -53,10 +55,10 @@ contract QuantumRegistry {
     event PQUnbound(address indexed owner, uint64 nonce, uint64 timestamp);
     event PQVerificationSet(address indexed subject, bool verified, address indexed verifier);
 
-    constructor(address token_) {
-        if (token_ == address(0)) revert ZeroAddress();
+    constructor(address token_, address owner_) {
+        if (token_ == address(0) || owner_ == address(0)) revert ZeroAddress();
         token = token_;
-        owner = msg.sender;
+        owner = owner_;
     }
 
     //-------------------------------------------------------------------
@@ -125,9 +127,9 @@ contract QuantumRegistry {
     // Challenge helper
     //-------------------------------------------------------------------
     /// @notice The recommended authorization challenge a verifier should ask the
-    ///         wallet to sign with SHRINCS (see docs/protocol.md):
-    ///         "durabilis-pq-auth/v1/" ‖ hex(owner) ‖ "/" ‖ nonce ‖ "/" ‖ chainId.
-    ///         Changing the nonce (by rebinding) invalidates old signatures.
+    ///         wallet to sign with SHRINCS (see docs/protocol.md). The v2 challenge
+    ///         binds the owner, registry address, nonce, and chain ID. Rebinding
+    ///         invalidates signatures over every earlier challenge.
     function challengeFor(address owner) external view returns (string memory) {
         Binding memory b = bindings[owner];
         return string.concat(

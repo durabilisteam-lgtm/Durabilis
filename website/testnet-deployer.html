@@ -43,7 +43,10 @@
     <input value="0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38" readonly>
     <label>Treasury token-rescue destination</label>
     <input value="0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38" readonly>
-    <p class="muted">The same existing treasury address is used for both immutable constructor parameters. It is not represented as a multisig.</p>
+    <p class="muted">Treasury destinations are fixed for this testnet utility. They are ordinary wallets, not multisigs.</p>
+    <label for="adminSafe">Administrator Safe contract address (required)</label>
+    <input id="adminSafe" type="text" placeholder="Enter a deployed BNB Testnet multisig Safe address">
+    <p class="muted">The Registry and Presale admin roles are assigned to this contract at deployment. An externally deployed multisig contract is required; an EOA address is rejected.</p>
   </section>
   <section class="panel">
     <h2>3. Deploy contracts</h2>
@@ -69,9 +72,9 @@
   const CHAIN_HEX = "0x61";
   const EXPECTED_DEPLOYER = "0x1e1229edeD3A3520Cb424e4Df8D526b6B0c39e15";
   const TREASURY = "0x62c577297813a383A2DDE4D0d4BCF1428E2ACD38";
-  const ARTIFACT_URL = "https://raw.githubusercontent.com/durabilisteam-lgtm/Durabilis/main/contracts/build/contracts.json";
+  const ARTIFACT_URL = "https://raw.githubusercontent.com/durabilisteam-lgtm/Durabilis/security/presale-accounting/contracts/build/contracts.json";
   const ALLOCATION = ethers.parseEther("300000000");
-  let provider, signer, account, artifacts, deployed = {};
+  let provider, signer, account, artifacts, deployed = {}, adminSafeAddress = null;
   const $ = id => document.getElementById(id);
   const log = (id, message) => { $(id).textContent = message; };
   const add = (id, message) => { $(id).textContent += "\n" + message; };
@@ -153,21 +156,38 @@
       await connect();
       if (account.toLowerCase() !== EXPECTED_DEPLOYER.toLowerCase()) throw new Error("Connect the configured BSC testnet deployer account before deploying.");
       const {opensAt,closesAt} = readSchedule();
+      const adminSafeInput = $("adminSafe").value.trim();
+      if (!ethers.isAddress(adminSafeInput)) throw new Error("Enter a valid administrator Safe contract address.");
+      const adminSafe = ethers.getAddress(adminSafeInput);
+      const adminCode = await provider.getCode(adminSafe);
+      if (adminCode === "0x" || adminCode === "0x0") throw new Error("Administrator address has no contract code. A deployed multisig Safe contract is required; an EOA is not accepted.");
+      const safeReader = new ethers.Contract(adminSafe, [
+        "function getOwners() view returns (address[])",
+        "function getThreshold() view returns (uint256)"
+      ], provider);
+      const [safeOwners, safeThreshold] = await Promise.all([
+        safeReader.getOwners(), safeReader.getThreshold()
+      ]);
+      if (safeOwners.length < 2 || safeThreshold < 2n || safeThreshold > BigInt(safeOwners.length)) {
+        throw new Error("Admin must be a Gnosis Safe-compatible multisig with at least two owners and a threshold of 2 or more.");
+      }
+      adminSafeAddress = adminSafe;
       const openDate = new Date(Number(opensAt)*1000).toISOString();
       const closeDate = new Date(Number(closesAt)*1000).toISOString();
       const confirmed = window.confirm(
         "TESTNET DEPLOYMENT REVIEW\n\nNetwork: BNB Chain Testnet (97)\nDeployer: "+account+
         "\nTreasury: "+TREASURY+"\nTreasury safe: "+TREASURY+
+        "\nAdmin Safe: "+adminSafe+" ("+safeThreshold.toString()+"-of-"+safeOwners.length+")"+
         "\nOpens (UTC): "+openDate+"\nCloses (UTC): "+closeDate+
         "\n\nThree deployment transactions will be requested in MetaMask. Continue?"
       );
       if (!confirmed) return;
       log("deployLog","Starting testnet deployment. Approve each transaction in MetaMask.");
       deployed.token = await deployOne("DurabilisToken",[]);
-      deployed.registry = await deployOne("QuantumRegistry",[await deployed.token.getAddress()]);
+      deployed.registry = await deployOne("QuantumRegistry",[await deployed.token.getAddress(), adminSafe]);
       deployed.presale = await deployOne("DurabilisPresale",[
         await deployed.token.getAddress(), await deployed.registry.getAddress(),
-        TREASURY, TREASURY, opensAt, closesAt
+        TREASURY, TREASURY, adminSafe, opensAt, closesAt
       ]);
       $("verify").disabled = false;
       $("record").textContent =
@@ -176,6 +196,7 @@
         "\nQuantumRegistry: "+await deployed.registry.getAddress()+
         "\nDurabilisPresale: "+await deployed.presale.getAddress()+
         "\nTreasury: "+TREASURY+"\nTreasurySafe: "+TREASURY+
+        "\nAdminSafe: "+adminSafe+
         "\nOpensAt: "+opensAt+"\nClosesAt: "+closesAt+
         "\nSource artifacts: "+ARTIFACT_URL;
       log("deployLog","All three contracts deployed. Next: verify on-chain settings.");
@@ -197,7 +218,16 @@
         deployed.presale.opensAt(),deployed.presale.closesAt(),deployed.token.deployer(),
         deployed.registry.owner(),deployed.presale.owner()
       ]);
+      const safeReader = new ethers.Contract(adminSafeAddress, [
+        "function getOwners() view returns (address[])",
+        "function getThreshold() view returns (uint256)"
+      ], provider);
+      const [safeOwners, safeThreshold] = await Promise.all([
+        safeReader.getOwners(), safeReader.getThreshold()
+      ]);
       const checks = [
+        ["Admin Safe owners >= 2",safeOwners.length>=2],
+        ["Admin Safe threshold >= 2",safeThreshold>=2n && safeThreshold<=BigInt(safeOwners.length)],
         ["Token total supply",supply===ethers.parseEther("1000000000")],
         ["Registry token address",registryToken.toLowerCase()===tokenAddress.toLowerCase()],
         ["Presale token address",presaleToken.toLowerCase()===tokenAddress.toLowerCase()],
@@ -205,8 +235,9 @@
         ["Treasury",treasury.toLowerCase()===TREASURY.toLowerCase()],
         ["TreasurySafe",treasurySafe.toLowerCase()===TREASURY.toLowerCase()],
         ["Token deployer",tokenOwner.toLowerCase()===account.toLowerCase()],
-        ["Registry owner",registryOwner.toLowerCase()===account.toLowerCase()],
-        ["Presale owner",presaleOwner.toLowerCase()===account.toLowerCase()],
+        ["Registry admin Safe",registryOwner.toLowerCase()===adminSafeAddress.toLowerCase()],
+        ["Presale admin Safe",presaleOwner.toLowerCase()===adminSafeAddress.toLowerCase()],
+        ["Admin Safe has contract code",await provider.getCode(adminSafeAddress)!=="0x"],
         ["Presale schedule",closesAt>opensAt]
       ];
       const report = checks.map(([name,ok])=>(ok?"PASS":"FAIL")+" · "+name).join("\n");

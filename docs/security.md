@@ -47,10 +47,10 @@ challenges die with the nonce.
 
 - **Token:** no owner, no mint, no pause, no blacklist; total supply is a
   constant set in the constructor. Nothing to attack administratively.
-- **Registry:** `bind` only affects the caller's own entry; `pkHash` makes
+- **Registry:** its immutable `owner` is supplied explicitly at deployment and should be a multisig Safe; `bind` only affects the caller's own entry; `pkHash` makes
   key material integrity checkable on-chain; challenges embed per-rebind
   nonces → replay protection.
-- **Presale:**
+- **Presale:** its immutable `owner` is supplied explicitly at deployment and should be a multisig Safe. The same or a separate Safe may control the registry verifier.
   - reentrancy: state updates (purchased/ contributed) happen BEFORE the BNB
     transfer in `refund`/`finalize` sweeps; claims zero state before transfer.
   - `finalize` requires the soft cap and either the close time or hard cap,
@@ -61,13 +61,14 @@ challenges die with the nonce.
     that satisfies all constraints.
 - **Known limitations (documented, by design):**
   - No on-chain SHRINCS verification — a rogue `bind` can register any 48
-    bytes. The registry is a *directory*; proof of possession happens via the
-    challenge/sign/verify flow in the wallet and services. The +12% presale
-    bonus trusts `isBound`; a dishonest user could bind garbage bytes to
-    claim the bonus without holding a real PQ key. Production hardening:
-    require a PQ signature over the challenge to be presented to a
-    claim-time oracle/keeper — out of scope for the reference contracts.
-  - The presale owner key is a single EOA; use a multisig in production.
+    bytes. The registry is a *directory*; proof of possession is checked
+    off-chain by the verifier. The +12% presale bonus trusts the registry
+    administrator's `isVerified` attestation, not `isBound`. A compromised
+    or dishonest administrator could falsely attest a key and grant the bonus.
+    Multisig custody reduces single-key risk but does not remove this trust
+    assumption. Production hardening requires a documented verifier process,
+    auditable attestations, and independent security review.
+  - The registry's off-chain attestation remains trusted and centralized even when its owner is a multisig. A multisig protects the administrator key; it does not make SHRINCS verification trustless or on-chain.
 
 ## 4. Wallet security
 

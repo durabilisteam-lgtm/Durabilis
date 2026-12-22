@@ -86,6 +86,7 @@ contract DurabilisToken {
     }
 
     function _approve(address owner, address spender, uint256 value) internal {
+        if (spender == address(0)) revert ZeroAddress();
         _allowances[owner][spender] = value;
         emit Approval(owner, spender, value);
     }

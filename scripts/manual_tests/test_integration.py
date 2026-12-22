@@ -67,9 +67,9 @@ def dec_str(raw):
     return raw[off+32:off+32+ln].decode()
 
 # ---- wallet under test -------------------------------------------------------
-mnemonic = 'core table resource ankle antique broom river bullet all thunder rude spell'
-# fund the wallet's EC address on the local chain
-ks = dw.new_keystore(mnemonic=mnemonic, password='int-test', pq_tree_depth=4)
+# Generate a fresh disposable test mnemonic for every integration-test run.
+# Never hard-code a wallet recovery phrase in repository source.
+ks = dw.new_keystore(password='int-test', pq_tree_depth=4)
 wallet_addr = ks['ec_address']
 secret = dw.unlock_keystore(ks, 'int-test')
 ec_priv = secret['ec_priv']
@@ -83,11 +83,13 @@ t.send_transaction({'from': deployer, 'to': wallet_addr, 'value': 3 * 10**18 + 1
 
 # ---- deploy contracts ---------------------------------------------------------
 token_addr, token_abi = deploy('DurabilisToken', deployer, '')
-registry_addr, registry_abi = deploy('QuantumRegistry', deployer, abi_encode(['address'], [token_addr]))
+registry_addr, registry_abi = deploy('QuantumRegistry', deployer, abi_encode(['address', 'address'], [token_addr, deployer]))
 now = t.get_block_by_number('latest')['timestamp']
-ctor = abi_encode(['address','address','address','address','uint64','uint64'],
-                  [token_addr, registry_addr, treasury, treasury, now, now + 3600])
+ctor = abi_encode(['address','address','address','address','address','uint64','uint64'],
+                  [token_addr, registry_addr, treasury, treasury, deployer, now, now + 3600])
 presale_addr, presale_abi = deploy('DurabilisPresale', deployer, ctor)
+assert hex2int(view(registry_addr, registry_abi, 'owner')) == int(deployer, 16)
+assert hex2int(view(presale_addr, presale_abi, 'owner')) == int(deployer, 16)
 
 # fund presale with 300M DURA
 call(token_addr, token_abi, 'transfer', [presale_addr, 300_000_000 * 10**18], deployer)
