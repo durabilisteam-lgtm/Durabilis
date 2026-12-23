@@ -3,88 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#08101f">
-  <meta name="description" content="Durabilis is an open-source research project exploring SHRINCS post-quantum identity and authorization for the BNB ecosystem.">
-  <meta property="og:title" content="Durabilis — Post-Quantum Identity">
-  <meta property="og:description" content="An open-source application-layer post-quantum identity and authorization project.">
+  <meta name="theme-color" content="#080d18">
+  <meta name="description" content="Durabilis is an open-source research project exploring SHRINCS-based post-quantum identity and application-layer authorization.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Durabilis — Post-Quantum Identity & Authorization">
+  <meta property="og:description" content="A practical, open-source exploration of hybrid identity and post-quantum authorization.">
   <meta property="og:image" content="../assets/logo/og-card.svg">
   <title>Durabilis — Post-Quantum Identity &amp; Authorization</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:dark;--bg:#08101f;--panel:#101f36;--line:#263b57;--text:#edf4fb;--muted:#a2b4c8;--cyan:#42d4dc;--gold:#f0bd62}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% 5%,#132b46 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.65 Inter,system-ui,Segoe UI,sans-serif}
-    a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
-    header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}.brand{display:flex;gap:12px;align-items:center;font-weight:800;letter-spacing:.12em}.brand img{width:38px;height:38px}
-    nav{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}nav a{color:var(--muted)}
-    .hero{padding:100px 0 78px;max-width:850px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
-    h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.045em;margin:18px 0}.hero p{font-size:20px;color:var(--muted);max-width:740px}
-    .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-block;padding:12px 19px;border-radius:8px;border:1px solid var(--line);font-weight:700}.btn.primary{background:var(--cyan);color:#06131f;border-color:var(--cyan)}
-    section{padding:58px 0;border-top:1px solid var(--line)}h2{font-size:30px;line-height:1.2;margin:0 0 12px}h3{margin:0 0 9px;font-size:18px}.lead{color:var(--muted);max-width:760px}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:23px}.card p{color:var(--muted);margin-bottom:0}
-    .flow{margin-top:24px;padding:24px;border:1px solid var(--line);border-radius:14px;background:#0c192b;font-weight:650}
-    .pill{display:inline-block;color:var(--gold);border:1px solid #6d5733;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
-    .docs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:24px}.doc{padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-    footer{padding:34px 0 50px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
-    @media(max-width:760px){header{align-items:flex-start;gap:18px;flex-direction:column}.grid{grid-template-columns:1fr}.docs{grid-template-columns:1fr}.hero{padding:70px 0 55px}nav{gap:14px}}
+    :root{color-scheme:dark;--bg:#080d18;--bg2:#0b1322;--panel:#101c2d;--panel2:#132238;--line:#26364c;--text:#f1f5fa;--muted:#a1b0c3;--soft:#71839b;--cyan:#64e2dc;--blue:#8caeff;--gold:#e9c17c;--max:1160px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}.mono,.eyebrow,.tag,.section-index,.stat-label{font-family:"DM Mono",monospace}.eyebrow{font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:var(--cyan)}.muted{color:var(--muted)}
+    .site-header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(151,174,204,.13);position:sticky;top:0;z-index:20;background:rgba(8,13,24,.82);backdrop-filter:blur(18px)}.header-inner{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.16em;font-size:14px}.brand img{width:34px;height:34px}.nav{display:flex;align-items:center;gap:30px;font-size:12px;color:#b7c4d4}.nav a{transition:color .2s}.nav a:hover{color:var(--cyan)}.nav .nav-cta{padding:10px 15px;border:1px solid #40536b;border-radius:6px;color:var(--text)}.menu-toggle{display:none;background:none;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px 11px}
+    .hero{position:relative;overflow:hidden;padding:112px 0 94px;background:radial-gradient(ellipse at 77% 42%,rgba(53,129,151,.17),transparent 37%),linear-gradient(180deg,#0b1423 0%,var(--bg) 100%)}.hero:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(130,160,190,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(130,160,190,.12) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(90deg,transparent 20%,#000 100%)}.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:48px;position:relative;z-index:1}.hero h1{font-size:clamp(46px,6.3vw,76px);letter-spacing:-.065em;line-height:1.06;margin:23px 0 22px;max-width:720px}.hero h1 span{color:var(--cyan)}.hero-copy{font-size:17px;max-width:650px;color:#aab9cb}.hero-actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:32px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 18px;border-radius:6px;font-size:12px;font-weight:800;letter-spacing:.02em;border:1px solid #3b4e66;transition:transform .2s,border-color .2s,background .2s}.btn:hover{transform:translateY(-2px);border-color:var(--cyan)}.btn-primary{background:var(--cyan);color:#07151b;border-color:var(--cyan)}.btn-primary:hover{background:#8af0e9}.btn svg{width:15px;height:15px}.hero-note{margin-top:26px;font:10px "DM Mono",monospace;color:#778ba3;letter-spacing:.04em}
+    .visual{min-height:410px;display:grid;place-items:center;position:relative}.orbit{width:min(100%,440px);aspect-ratio:1;position:relative;border:1px solid rgba(100,226,220,.16);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(70,177,183,.11),transparent 65%)}.orbit:before,.orbit:after{content:"";position:absolute;border:1px solid rgba(140,174,255,.17);border-radius:50%;inset:12%}.orbit:after{inset:25%;border-color:rgba(100,226,220,.23)}.core{width:124px;height:124px;border-radius:30px;transform:rotate(45deg);border:1px solid rgba(100,226,220,.65);background:linear-gradient(145deg,rgba(100,226,220,.19),rgba(76,112,170,.08));box-shadow:0 0 70px rgba(100,226,220,.13);display:grid;place-items:center;z-index:2}.core-inner{transform:rotate(-45deg);font:500 28px "DM Mono",monospace;color:var(--cyan);letter-spacing:-.08em}.node{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--cyan);box-shadow:0 0 22px rgba(100,226,220,.75);z-index:3}.n1{top:13%;left:48%}.n2{right:12%;top:49%;background:var(--blue)}.n3{bottom:14%;left:26%;background:var(--gold)}.orbit-label{position:absolute;font:10px "DM Mono",monospace;color:#90a4ba;letter-spacing:.1em;text-transform:uppercase}.ol1{top:7%;left:8%}.ol2{right:-2%;bottom:23%}.ol3{left:1%;bottom:19%}.visual-caption{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#6f839a;font:9px "DM Mono",monospace;letter-spacing:.12em}
+    .trust-strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0a1220}.trust-grid{display:grid;grid-template-columns:repeat(3,1fr)}.trust-item{padding:23px 28px;border-right:1px solid var(--line)}.trust-item:first-child{padding-left:0}.trust-item:last-child{border:0}.stat-label{display:block;color:#73869e;font-size:9px;letter-spacing:.15em;text-transform:uppercase}.stat-value{display:block;margin-top:4px;font-size:13px;font-weight:700;color:#dce7f3}
+    section.content-section{padding:104px 0;border-bottom:1px solid rgba(151,174,204,.13)}.section-head{max-width:720px;margin-bottom:42px}.section-index{color:var(--cyan);font-size:10px;letter-spacing:.14em}.section-head h2{font-size:clamp(30px,4vw,46px);letter-spacing:-.05em;line-height:1.13;margin:14px 0}.section-head p{color:var(--muted);font-size:15px;max-width:650px}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{padding:27px 25px;background:linear-gradient(145deg,rgba(19,34,56,.9),rgba(13,24,40,.8));border:1px solid var(--line);border-radius:9px;min-height:235px}.feature-no{font:10px "DM Mono",monospace;color:#60758e}.feature-icon{width:42px;height:42px;border:1px solid #39516a;border-radius:8px;display:grid;place-items:center;color:var(--cyan);margin:20px 0 18px}.feature-icon svg{width:21px;height:21px}.feature h3{font-size:16px;margin:0 0 9px}.feature p{color:var(--muted);font-size:13px;margin:0}
+    .architecture{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px;align-items:start}.architecture .section-head{margin:0}.flow-list{border-top:1px solid var(--line)}.flow-step{display:grid;grid-template-columns:42px 1fr;gap:18px;padding:22px 0;border-bottom:1px solid var(--line)}.step-number{font:12px "DM Mono",monospace;color:var(--cyan);padding-top:3px}.flow-step h3{margin:0 0 4px;font-size:14px}.flow-step p{margin:0;color:var(--muted);font-size:12px}.flow-arrow{color:#536982;font-size:12px;margin-top:6px}
+    .scope-panel{display:grid;grid-template-columns:1fr 1fr;gap:18px}.scope-card{border-radius:9px;padding:28px;border:1px solid var(--line);background:var(--panel)}.scope-card h3{font-size:17px;margin:0 0 12px}.scope-card p{font-size:13px;color:var(--muted);margin:0}.scope-card.caution{border-color:#66563a;background:linear-gradient(135deg,rgba(92,70,34,.17),var(--panel))}.scope-card.caution .tag{color:var(--gold)}.tag{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--cyan);display:block;margin-bottom:14px}
+    .token-band{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:34px 38px;border:1px solid var(--line);border-radius:9px;background:linear-gradient(110deg,#12243a,#0d1828)}.token-band h3{font-size:22px;margin:0 0 5px}.token-band p{margin:0;color:var(--muted);font-size:13px}.token-supply{text-align:right;flex-shrink:0}.token-supply strong{display:block;font:500 25px "DM Mono",monospace;color:var(--cyan)}.token-supply span{font:9px "DM Mono",monospace;color:#8194ab;letter-spacing:.1em}
+    .docs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.doc-link{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:19px 20px;border:1px solid var(--line);border-radius:7px;background:#0d1726;transition:border-color .2s,transform .2s}.doc-link:hover{border-color:var(--cyan);transform:translateY(-2px)}.doc-link strong{display:block;font-size:12px}.doc-link small{display:block;color:#8395aa;font-size:10px;margin-top:3px}.doc-arrow{color:var(--cyan);font-size:18px}
+    .cta{padding:70px 0;background:radial-gradient(ellipse at 50% 100%,rgba(55,143,151,.15),transparent 60%),#0b1422;border-bottom:1px solid var(--line)}.cta-inner{display:flex;justify-content:space-between;align-items:center;gap:30px}.cta h2{font-size:clamp(28px,3.8vw,42px);letter-spacing:-.05em;margin:10px 0}.cta p{color:var(--muted);font-size:13px;margin:0;max-width:610px}
+    footer{padding:34px 0 42px}.footer-top{display:flex;justify-content:space-between;gap:30px;align-items:flex-start}.footer-brand{font-size:12px;font-weight:800;letter-spacing:.15em}.footer-copy{font-size:11px;color:#8293a8;max-width:570px;margin-top:10px}.footer-links{display:flex;gap:20px;flex-wrap:wrap;font-size:11px;color:#a9b8c9}.footer-bottom{display:flex;justify-content:space-between;gap:20px;margin-top:35px;padding-top:18px;border-top:1px solid var(--line);font:9px "DM Mono",monospace;color:#657991}
+    @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-copy{max-width:700px}.visual{min-height:340px}.orbit{width:330px}.architecture{grid-template-columns:1fr;gap:35px}.docs-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:650px){.wrap{width:min(var(--max),calc(100% - 34px))}.site-header{height:70px}.menu-toggle{display:block}.nav{display:none;position:absolute;top:69px;left:0;right:0;padding:18px 24px 22px;background:#0b1423;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:16px}.nav.open{display:flex}.nav .nav-cta{text-align:center}.hero{padding:75px 0 55px}.hero h1{font-size:clamp(43px,13vw,61px)}.hero-copy{font-size:15px}.visual{min-height:300px}.orbit{width:285px}.core{width:95px;height:95px;border-radius:23px}.core-inner{font-size:23px}.trust-grid{grid-template-columns:1fr}.trust-item,.trust-item:first-child{padding:15px 0;border-right:0;border-bottom:1px solid var(--line)}.trust-item:last-child{border:0}.content-section{padding:72px 0!important}.feature-grid,.scope-panel,.docs-grid{grid-template-columns:1fr}.feature{min-height:auto}.token-band,.cta-inner,.footer-top{align-items:flex-start;flex-direction:column}.token-supply{text-align:left}.footer-bottom{flex-direction:column}.cta{padding:55px 0}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="brand" href="#"><img src="../assets/logo/mark.svg" alt=""><span>DURABILIS</span></a>
-    <nav aria-label="Main navigation"><a href="#approach">Approach</a><a href="#architecture">Architecture</a><a href="#token">DURA</a><a href="#docs">Documentation</a><a href="https://github.com/durabilisteam-lgtm/Durabilis">GitHub</a></nav>
-  </header>
-  <main>
-    <div class="hero">
-      <div class="eyebrow">Post-quantum identity · Open research</div>
-      <h1>Building a practical path to post-quantum authorization.</h1>
-      <p>Durabilis explores SHRINCS-based identity and authorization for applications connected to BNB Smart Chain — combining a hybrid wallet, an on-chain public-key registry and off-chain signature verification.</p>
-      <div class="actions">
-        <a class="btn primary" href="https://github.com/durabilisteam-lgtm/Durabilis">Explore the source code</a>
-        <a class="btn" href="../docs/presentation.md">Project overview</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#" aria-label="Durabilis home"><img src="../assets/logo/mark.svg" alt=""><span>DURABILIS</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav class="nav" id="main-nav" aria-label="Main navigation">
+      <a href="#approach">Approach</a><a href="#architecture">Architecture</a><a href="#scope">Scope</a><a href="#resources">Resources</a><a class="nav-cta" href="https://github.com/durabilisteam-lgtm/Durabilis" target="_blank" rel="noopener">View on GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Open-source research · Post-quantum identity</div>
+        <h1>Identity for a world <span>after quantum.</span></h1>
+        <p class="hero-copy">Durabilis explores a practical application-layer approach to post-quantum identity and authorization — combining a hybrid wallet, SHRINCS-based challenges and an on-chain public-key registry.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/durabilisteam-lgtm/Durabilis" target="_blank" rel="noopener">Explore the repository <span>↗</span></a>
+          <a class="btn" href="../docs/presentation.md">Read project overview <span>→</span></a>
+        </div>
+        <div class="hero-note">RESEARCH-LED &nbsp;·&nbsp; TRANSPARENT BY DESIGN &nbsp;·&nbsp; BUILT FOR DEVELOPERS</div>
+      </div>
+      <div class="visual" aria-label="Abstract cryptographic network illustration" role="img">
+        <div class="orbit"><span class="node n1"></span><span class="node n2"></span><span class="node n3"></span><span class="orbit-label ol1">KEY BINDING</span><span class="orbit-label ol2">VERIFICATION</span><span class="orbit-label ol3">IDENTITY</span><div class="core"><div class="core-inner">D//</div></div></div>
+        <div class="visual-caption">HYBRID IDENTITY LAYER / 01</div>
       </div>
     </div>
-    <section id="approach">
-      <span class="pill">Application-layer scope</span>
-      <h2 style="margin-top:14px">A focused approach to quantum readiness</h2>
-      <p class="lead">Durabilis does not claim to change blockchain consensus or make ordinary EVM transactions quantum-safe. It focuses on a separate authorization layer that developers can inspect and test today.</p>
-      <div class="grid">
-        <article class="card"><h3>Hybrid wallet</h3><p>Conventional EVM keys handle chain transactions. SHRINCS keys sign application-layer challenges.</p></article>
-        <article class="card"><h3>QuantumRegistry</h3><p>Registers a 48-byte SHRINCS public key and issues nonce-bound, domain-separated challenges.</p></article>
-        <article class="card"><h3>Off-chain verification</h3><p>Services verify SHRINCS signatures outside the EVM and apply their own authorization policy.</p></article>
+  </section>
+  <div class="trust-strip"><div class="wrap trust-grid">
+    <div class="trust-item"><span class="stat-label">Cryptographic approach</span><span class="stat-value">SHRINCS · Hash-based signatures</span></div>
+    <div class="trust-item"><span class="stat-label">Integration environment</span><span class="stat-value">BNB Smart Chain · EVM</span></div>
+    <div class="trust-item"><span class="stat-label">Project status</span><span class="stat-value">Experimental open-source research</span></div>
+  </div></div>
+  <section class="content-section" id="approach">
+    <div class="wrap">
+      <div class="section-head"><div class="section-index">01 / THE APPROACH</div><h2>A new authorization layer.<br>Not a new consensus.</h2><p>Quantum readiness is a system-wide migration challenge. Durabilis focuses on a clearly defined layer where developers can experiment with post-quantum credentials without claiming to replace a blockchain's native cryptography.</p></div>
+      <div class="feature-grid">
+        <article class="feature"><span class="feature-no">COMPONENT / 01</span><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5M8 16h8"/></svg></div><h3>Hybrid wallet</h3><p>Manages conventional EVM credentials alongside a separate SHRINCS key for application-layer challenge signing.</p></article>
+        <article class="feature"><span class="feature-no">COMPONENT / 02</span><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 20 7v5c0 5-3.5 7.8-8 9-4.5-1.2-8-4-8-9V7l8-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div><h3>QuantumRegistry</h3><p>Anchors a SHRINCS public-key binding to an EVM address and exposes fresh, nonce-bound challenges.</p></article>
+        <article class="feature"><span class="feature-no">COMPONENT / 03</span><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8M4 4l3 3M20 4l-3 3"/></svg></div><h3>Off-chain verification</h3><p>Enables services to verify signatures outside the EVM and enforce application-specific access policies.</p></article>
       </div>
-    </section>
-    <section id="architecture">
-      <h2>How the authorization flow works</h2>
-      <p class="lead">A public-key binding is not proof of private-key possession. The wallet must sign a fresh challenge, and a verifier must check that signature.</p>
-      <div class="flow">Service requests challenge → wallet signs with SHRINCS → verifier checks signature → application applies access policy</div>
-    </section>
-    <section id="token">
-      <h2>DURA token reference</h2>
-      <p class="lead">The repository includes a fixed-supply BEP-20 reference token. It is a separate component from the post-quantum authorization flow.</p>
-      <div class="grid">
-        <article class="card"><h3>Durabilis (DURA)</h3><p>BNB Smart Chain · BEP-20</p></article>
-        <article class="card"><h3>Fixed supply</h3><p>1,000,000,000 DURA minted once at deployment. No ongoing mint function.</p></article>
-        <article class="card"><h3>Reference asset</h3><p>The token contract is independent of the wallet's SHRINCS key binding and signature verification flow.</p></article>
+    </div>
+  </section>
+  <section class="content-section" id="architecture">
+    <div class="wrap architecture">
+      <div class="section-head"><div class="section-index">02 / ARCHITECTURE</div><h2>From key binding to verified intent.</h2><p>The registry provides a public anchor and a fresh challenge. The application verifier remains responsible for checking the cryptographic proof and applying its own policy.</p></div>
+      <div class="flow-list">
+        <div class="flow-step"><div class="step-number">01</div><div><h3>Register a public key</h3><p>The wallet binds its SHRINCS public key to its EVM address through QuantumRegistry.</p><div class="flow-arrow">↓</div></div></div>
+        <div class="flow-step"><div class="step-number">02</div><div><h3>Request a fresh challenge</h3><p>A service obtains a nonce-bound challenge associated with the registered identity.</p><div class="flow-arrow">↓</div></div></div>
+        <div class="flow-step"><div class="step-number">03</div><div><h3>Sign with SHRINCS</h3><p>The wallet signs the challenge using its post-quantum key material.</p><div class="flow-arrow">↓</div></div></div>
+        <div class="flow-step"><div class="step-number">04</div><div><h3>Verify and authorize</h3><p>The service verifies the signature off-chain, checks freshness and applies its access policy.</p></div></div>
       </div>
-    </section>
-    <section id="docs">
-      <h2>Documentation &amp; development</h2>
-      <p class="lead">The project is open for technical inspection, reproducible testing and independent developer feedback.</p>
-      <div class="docs">
-        <a class="doc" href="../docs/whitepaper.md">Technical whitepaper</a>
-        <a class="doc" href="../docs/presentation.md">Project overview</a>
-        <a class="doc" href="../docs/protocol.md">Protocol specification</a>
-        <a class="doc" href="../docs/security.md">Security notes</a>
-        <a class="doc" href="../docs/deployment.md">Testnet deployment guide</a>
+    </div>
+  </section>
+  <section class="content-section" id="scope">
+    <div class="wrap">
+      <div class="section-head"><div class="section-index">03 / SCOPE & LIMITATIONS</div><h2>Clear boundaries matter.</h2><p>Durabilis is an experimental reference project. Its claims are intentionally limited to the application layer.</p></div>
+      <div class="scope-panel">
+        <article class="scope-card"><span class="tag">What it explores</span><h3>Post-quantum application identity</h3><p>Hybrid credential management, SHRINCS challenge signing, public-key binding and off-chain verification workflows for connected applications.</p></article>
+        <article class="scope-card caution"><span class="tag">What it does not claim</span><h3>Quantum-safe blockchain consensus</h3><p>Durabilis does not change BNB Chain consensus or make ordinary EVM transactions and BEP-20 transfers post-quantum secure. Registry verification flags rely on a trusted off-chain attestor.</p></article>
       </div>
-    </section>
-  </main>
-  <footer>
-    <p><strong>DURABILIS</strong> · Open-source post-quantum identity research.</p>
-    <p>Experimental reference software. Not audited production code. EVM transaction authorization remains based on the chain's existing cryptography. Do not use with significant funds.</p>
-    <a href="https://github.com/durabilisteam-lgtm/Durabilis">GitHub repository</a>
-  </footer>
-</div>
+    </div>
+  </section>
+  <section class="content-section" id="token">
+    <div class="wrap">
+      <div class="section-head"><div class="section-index">04 / REFERENCE TOKEN</div><h2>A separate ecosystem component.</h2><p>The DURA contract is included as a fixed-supply BEP-20 reference asset. It is not required to use or evaluate the post-quantum authorization workflow.</p></div>
+      <div class="token-band"><div><h3>Durabilis <span class="muted">(DURA)</span></h3><p>BNB Smart Chain · BEP-20 · Fixed supply at deployment</p></div><div class="token-supply"><strong>1,000,000,000</strong><span>FIXED TOKEN SUPPLY</span></div></div>
+    </div>
+  </section>
+  <section class="content-section" id="resources">
+    <div class="wrap">
+      <div class="section-head"><div class="section-index">05 / DEVELOPER RESOURCES</div><h2>Inspect the work.<br>Build on the research.</h2><p>Explore the implementation, review the protocol design and reproduce the baseline tests. Independent technical feedback is welcome.</p></div>
+      <div class="docs-grid">
+        <a class="doc-link" href="../docs/whitepaper.md"><span><strong>Technical whitepaper</strong><small>Project rationale and design</small></span><span class="doc-arrow">↗</span></a>
+        <a class="doc-link" href="../docs/presentation.md"><span><strong>Project overview</strong><small>Architecture at a glance</small></span><span class="doc-arrow">↗</span></a>
+        <a class="doc-link" href="../docs/protocol.md"><span><strong>Protocol specification</strong><small>Registry and challenge flow</small></span><span class="doc-arrow">↗</span></a>
+        <a class="doc-link" href="../docs/security.md"><span><strong>Security notes</strong><small>Threats and known limitations</small></span><span class="doc-arrow">↗</span></a>
+        <a class="doc-link" href="../docs/deployment.md"><span><strong>Deployment guide</strong><small>Controlled testnet deployment</small></span><span class="doc-arrow">↗</span></a>
+        <a class="doc-link" href="https://github.com/durabilisteam-lgtm/Durabilis/tree/main/tests" target="_blank" rel="noopener"><span><strong>Test suite</strong><small>Baseline tests and scenarios</small></span><span class="doc-arrow">↗</span></a>
+      </div>
+    </div>
+  </section>
+  <section class="cta"><div class="wrap cta-inner"><div><div class="eyebrow">OPEN DEVELOPMENT</div><h2>Help shape the next layer.</h2><p>Review the code, reproduce the tests, challenge the assumptions and contribute to a more rigorous post-quantum identity model.</p></div><a class="btn btn-primary" href="https://github.com/durabilisteam-lgtm/Durabilis" target="_blank" rel="noopener">Contribute on GitHub ↗</a></div></section>
+</main>
+<footer><div class="wrap">
+  <div class="footer-top"><div><div class="footer-brand">DURABILIS</div><p class="footer-copy">Open-source research into post-quantum identity and application-layer authorization. Built for transparent inspection and independent review.</p></div><div class="footer-links"><a href="#approach">Approach</a><a href="#architecture">Architecture</a><a href="#resources">Documentation</a><a href="https://github.com/durabilisteam-lgtm/Durabilis" target="_blank" rel="noopener">GitHub ↗</a></div></div>
+  <div class="footer-bottom"><span>© 2026 DURABILIS PROJECT · OPEN SOURCE</span><span>EXPERIMENTAL REFERENCE SOFTWARE · NOT AUDITED FOR PRODUCTION USE</span></div>
+</div></footer>
+<script>
+  const toggle=document.querySelector('.menu-toggle');
+  const nav=document.querySelector('.nav');
+  toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));});
+  nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');}));
+</script>
 </body>
 </html>
