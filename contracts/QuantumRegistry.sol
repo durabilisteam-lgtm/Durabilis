@@ -15,7 +15,7 @@ pragma solidity 0.8.28;
  *   2. A SHRINCS signature over a challenge (auth message, nonce and chainId)
  *      proves ownership of the PQ key to any verifier (wallet, exchange, DAO).
  *   3. The on-chain `isBound` flag marks addresses whose PQ key is registered;
- *      contracts and UIs (like the presale) can require or reward binding.
+ *      applications can use the binding as one input to their authorization policy.
  *
  * The registry never verifies SHRINCS signatures on-chain: a full SHRINCS
  * verify costs thousands of SHA-256 compressions (BIP 363: 255–2792 per

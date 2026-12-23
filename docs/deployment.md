@@ -1,108 +1,49 @@
 # Durabilis Deployment Guide
 
-Step-by-step deployment of the three contracts to BNB Smart Chain and wiring
-the website + wallet to them.
+This guide covers controlled deployment of the two Solidity contracts currently in scope: DurabilisToken and QuantumRegistry.
 
-## 0. Prerequisites
+## 1. Scope and prerequisites
+- Deploy only to BNB Smart Chain Testnet (chain ID 97) while validating the reference implementation.
+- Use a dedicated testnet account with testnet BNB for gas.
+- Never place private keys, seed phrases or RPC credentials in the repository.
+- Install Python and Node.js dependencies.
+- Compile with the pinned Solidity compiler, solc-js 0.8.28.
 
-- Node with an RPC endpoint for BNB Smart Chain (own node or a provider).
-- A deployer account with BNB for gas (contracts are small; ~0.02 BNB is
-  plenty at 3 gwei).
-- solc 0.8.28 (this repository's `contracts/build/` already contains the
-  compiled artifacts, or recompile with `scripts/compile_contracts.py`).
-- Python 3.10+ with `eth-account`, `eth-abi`, `cryptography`.
+    npm install
+    python scripts/compile_contracts.py
 
-## 1. Deploy order
+The compiler writes ABI and bytecode artifacts to contracts/build/.
 
-Deploy in this exact order (the registry takes the token address; the presale
-takes all three):
+## 2. Deployment order
+1. **DurabilisToken** — no constructor arguments. It mints the fixed 1,000,000,000 DURA supply to the deployer.
+2. **QuantumRegistry** — constructor argument: the deployed DurabilisToken address.
 
-1. **DurabilisToken** — no constructor args.
-2. **QuantumRegistry** — constructor `(token)`.
-3. **DurabilisPresale** — constructor `(token, pqRegistry, treasury, treasurySafe, opensAt, closesAt)`.
+## 3. Testnet deployment
+Set an HTTPS testnet RPC endpoint and a testnet-only deployer private key in your local environment. The deployer script is dry-run by default.
 
-## 2. Deployment (Python)
+    $env:BSC_TESTNET_RPC_URL = "https://YOUR_TESTNET_RPC"
+    $env:DEPLOYER_PRIVATE_KEY = "YOUR_TESTNET_ONLY_PRIVATE_KEY"
+    python scripts/deploy_bsc_testnet.py
+    python scripts/deploy_bsc_testnet.py --broadcast
 
-```python
-from eth_account import Account
-from durabilis_chain import RPC, Contract, _load_abi
+The script rejects chain IDs other than 97. Do not reuse a mainnet private key.
 
-acct = Account.from_key(HEX_PRIVATE_KEY)
-rpc = RPC('https://bsc-dataseed.binance.org', 56)
+## 4. Post-deployment verification
+Verify using the testnet explorer or an independent RPC client:
+- DurabilisToken.totalSupply() == 1,000,000,000 * 10^18
+- DurabilisToken.balanceOf(deployer) == totalSupply immediately after deployment
+- QuantumRegistry.token() == DurabilisToken address
+- QuantumRegistry.owner() == deployer
 
-def deploy(name, args):
-    with open(f'../contracts/build/{name}.bin') as f:
-        bytecode = f.read().strip()
-    with open(f'../contracts/build/{name}.abi.json') as f:
-        import json; abi = json.load(f)
-    ctor = ''  # encode args if any
-    tx = {'from': acct.address, 'data': '0x' + bytecode + ctor,
-          'gas': 3_000_000, 'gasPrice': 3 * 10**9,
-          'nonce': rpc.call('eth_getTransactionCount', [acct.address, 'latest']),
-          'chainId': 56}
-    from eth_abi import encode as abi_encode
-    # ... sign & send; receipt['contract_address'] is the deployed address
-```
+Record the network, deployer, contract addresses and transaction hashes in a secure operational record. Do not commit secrets or private operational data.
 
-(A production deployment script is intentionally not included yet. Do not deploy to mainnet until the contracts, token economics, and signing flows have been reviewed and independently audited.)
+## 5. Wallet integration
+Use the deployed registry address with the wallet's bind and authorization commands:
 
-Record the three addresses.
+    cd wallet
+    python durabilis_cli.py bind --registry 0x... --file my.keystore.json
 
-## 3. Post-deployment setup
+Follow the wallet CLI help for challenge signing and verification. A verifier must validate SHRINCS signatures off-chain and apply its own expiry, audience and replay-protection policy.
 
-1. **Fund the presale.** The token deployer holds all 1B DURA. Transfer the
-   presale allocation to the presale contract:
-   `token.transfer(presale, 300_000_000e18)`.
-2. **Set treasury addresses.** `treasury` (token rescue recipient) and
-   `treasurySafe` (BNB sweep recipient) are constructor-immutable; choose
-   them before deploying (a multisig is recommended).
-3. **Presale schedule.** `opensAt`/`closesAt` are constructor args (unix
-   seconds). The presale accepts contributions only inside that window.
-
-## 4. Wire the website
-
-Edit `website/index.html` `CONFIG`:
-
-```js
-tokenAddress:     '0x…',   // DurabilisToken
-presaleAddress:   '0x…',   // DurabilisPresale
-registryAddress: '0x…',   // QuantumRegistry
-```
-
-Then host `index.html` anywhere static (any web server, IPFS, or BNB
-Chain-domain fronting a bucket). No build step; the page is self-contained.
-
-## 5. Wire the wallet
-
-```bash
-cd wallet
-python3 durabilis_cli.py bind --registry 0x… --file my.keystore.json   # register PQ key
-python3 durabilis_cli.py contribute --presale 0x… --file my.keystore.json 0.5
-python3 durabilis_cli.py claim --presale 0x… --file my.keystore.json
-```
-
-## 6. Verify the deployment
-
-```bash
-python3 -m pytest -q                         # portable baseline tests
-python scripts/manual_tests/test_shrincs.py  # extended SHRINCS checks
-python scripts/manual_tests/test_wallet.py  # wallet + state checks (requires dependencies)
-python scripts/manual_tests/test_contracts.py # local EVM lifecycle (requires eth-tester)
-python scripts/manual_tests/test_integration.py # full-stack local EVM (requires eth-tester)
-```
-
-On-chain smoke checks: `token.totalSupply() == 1e9 ether`,
-`presale.PRESALE_ALLOCATION() == 300_000_000 ether`,
-`presale.PQ_BONUS_BPS() == 1200`, and
-`presale.stageRates(0) > presale.stageRates(1) > presale.stageRates(2)`.
-Before any raise, `presale.quote(1e18) == presale.stageRates(0)`.
-
-## 7. Operational checklist
-
-- [ ] `totalSupply` reads exactly 1,000,000,000 DURA
-- [ ] Presale holds ≥ 300M DURA before opening (the allocation ceiling includes potential PQ bonuses)
-- [ ] `treasurySafe` is a multisig you control
-- [ ] `opensAt` is in the future at deploy time; `closesAt > opensAt`
-- [ ] Website `CONFIG` addresses match the deployed contracts
-- [ ] `finalize()` executed after close (or hard cap) with soft cap met; claims open
-- [ ] If soft cap missed: `enableRefunds()` and communicate the refund path
+## 6. Production-readiness warning
+This repository is experimental reference software and has not undergone a full independent audit. Do not deploy to mainnet or use significant funds without independent contract and cryptographic review, secure key custody, a reviewed verifier trust model and operational monitoring.

@@ -1,199 +1,101 @@
-# Durabilis Whitepaper
-### A quantum-resistant BEP-20 currency with BIP 363 (SHRINCS) authorization
+# Durabilis Technical Whitepaper
+### Application-layer post-quantum identity and authorization with SHRINCS
 
-**Version 1.0 · December 2026 · Durabilis Project**
-
----
+**Version 2.0 · December 2026 · Durabilis Project**
 
 ## Abstract
+Durabilis is an open-source reference project exploring post-quantum identity and authorization for applications connected to BNB Smart Chain. It combines a hybrid wallet, an on-chain registry for SHRINCS public keys, nonce-bound authorization challenges, and off-chain signature verification. The repository also contains a fixed-supply BEP-20 reference token, but token distribution is not part of the technical design described here.
 
-Quantum computing poses an existential threat to the elliptic-curve
-cryptography securing virtually every blockchain account. Durabilis (DURA)
-is a fixed-supply BEP-20 cryptocurrency on BNB Smart Chain that pairs the
-Binance ecosystem's mature transaction layer with the BIP 363 (SHRINCS)
-hash-based post-quantum signature scheme for authorization and identity.
-Every wallet carries a dual keypair — secp256k1 for EVM transactions, a
-48-byte SHRINCS public key for post-quantum signatures — with the PQ key
-anchored on-chain in a registry and full state management per the BIP 363
-state guide. Durabilis ships as three audited-style contracts (token,
-QuantumRegistry, presale), a hybrid Python wallet, and a presale web dApp;
-the entire stack is open source.
+Durabilis does not replace the cryptography used by BNB Chain consensus or ordinary EVM transactions. Its purpose is to provide an application-layer research path that developers can inspect, test and extend.
 
-## 1. The quantum problem
+## 1. The migration challenge
+Many blockchain accounts and applications rely on elliptic-curve cryptography. A sufficiently capable cryptographically relevant quantum computer could threaten public-key cryptography based on the discrete-logarithm problem. The arrival date of such machines is uncertain, but cryptographic migration itself requires planning, wallet support, operational processes and careful key management.
 
-Blockchain security rests on elliptic-curve discrete logarithms (ECDSA /
-Schnorr over secp256k1). Shor's algorithm solves discrete logs in polynomial
-time on a cryptographically relevant quantum computer (CRQC), turning every
-*published* public key into a recoverable private key. Estimates of CRQC
-arrival vary; what is not controversial is (a) exposed keys accumulate over
-time, (b) migration takes years, and (c) funds in EC-secured addresses are the
-endangered asset class. Bitcoin's own response — BIP 360 (P2QRH output type),
-BIP 361 (migration + sunset), and BIP 363 (SHRINCS) — is the leading edge of
-the industry's answer.
+An application-layer project cannot independently change a public blockchain's consensus rules. Durabilis therefore focuses on identity and authorization flows that can be evaluated independently of consensus changes.
 
-Hash-based signatures need no number-theoretic assumption: their security is
-the preimage resistance of SHA-256, which quantum computers erode only
-quadratically (Grover): a 128-bit classical target remains a 64-bit quantum
-target — comfortably beyond any realistic machine. This is why NIST
-standardized hash-based SLH-DSA (FIPS 205) as a conservative backbone, and
-why the Bitcoin community's BIP 363 chooses the same family.
+## 2. SHRINCS and the application layer
+Durabilis includes a reference implementation of SHRINCS associated with BIP 363. The project uses the scheme for application-layer key generation, signing and verification.
 
-## 2. BIP 363: SHRINCS in one page
+- The wallet generates and manages a SHRINCS keypair.
+- The registry stores a 48-byte public-key binding for an EVM address.
+- A verifier obtains a challenge from the registry and checks the wallet's signature off-chain.
+- The registry may record an attestation from its configured trusted owner.
 
-BIP 363 (draft v0.2.0, assigned number December 15, 2026; authors conduition,
-Ethan Heilman, Jonas Nick, Mikhail Kudinov, Oleksandr Kurbatov, remix7531)
-specifies **SHRINCS** ("Shrunken SPHINCS"): a hash-based, semi-stateful
-signature scheme. Highlights:
+The EVM does not execute SHRINCS verification. This avoids claiming that the base chain or its transaction signatures have become post-quantum secure.
 
-- **One 48-byte public key** `PK = pk_seed ‖ sl_root ‖ sf_root`, covering two
-  independent signing components:
-  - *stateful path* — FXMSS, a flexible Merkle tree over WOTS+C one-time keys
-    (548–4,615-byte signatures; 548 bytes is smaller than many EC multisigs);
-  - *stateless path* — a custom-parameter SLH-DSA (FIPS 205 family; n=16,
-    d=5, h′=9, a=13, k=10; 5,777-byte signatures; 2^40 budget).
-- **SHA-256 only** — the same primitive Bitcoin already depends on.
-- **NIST security category 1** (128-bit classical / 64-bit quantum).
-- **Application-layer scope**: keygen/sign/verify are defined; Script/consensus
-  integration is left to future proposals. Verification cost: 255–2,792
-  SHA-256 compressions per signature.
+## 3. System architecture
+    BNB Smart Chain
+       |-- DurabilisToken (BEP-20 reference token)
+       |-- QuantumRegistry (SHRINCS public-key directory)
+                  |
+                  | public-key binding and nonce-bound challenge
+                  v
+             Hybrid Wallet
+             secp256k1 + SHRINCS
+                  |
+                  | challenge signature
+                  v
+             Off-chain Verifier
+             SHRINCS signature check
+             application authorization
 
-Durabilis deliberately matches that scope: PQ authorization lives at the
-application layer (wallet ↔ registry ↔ verifier), leaving the BNB Chain
-consensus untouched and the BEP-20 token fully standard.
+### 3.1 DurabilisToken
+DurabilisToken is a standard BEP-20 token with a fixed supply of exactly 1,000,000,000 DURA, minted once at deployment to the deployer. The contract has no ongoing mint function. It contains no custom purchase, contribution, claim, refund or fundraising logic. The token is separate from the wallet's off-chain SHRINCS operations.
 
-## 3. The Durabilis architecture
+### 3.2 QuantumRegistry
+The registry associates an EVM address with a 48-byte SHRINCS public key.
+- bind(bytes) registers or rotates the caller's public key.
+- unbind() deactivates the current binding.
+- Each new binding increments a nonce.
+- challengeFor(address) returns a domain-separated challenge containing the address, registry contract, nonce and chain ID.
+- setPQVerified records an off-chain verification result for the exact active nonce and public-key hash.
 
-```
-            ┌────────────────────────────────────────────┐
-            │                BNB Smart Chain               │
-            │  DurabilisToken (BEP-20, 1B fixed supply)    │
-            │  QuantumRegistry (PQ pubkey directory)       │
-            │  DurabilisPresale (3-stage raise, +12% PQ)   │
-            └──────────────┬───────────────────────────────┘
-                           │ ECDSA (transactions)   │ PQ bind/verify (off-chain)
-            ┌──────────────┴──────────┐  ┌─────────┴──────────┐
-            │   Durabilis Wallet      │  │  Verifiers / dApps  │
-            │  secp256k1 + SHRINCS    │  │  challenge → sign  │
-            │  BIP 39 + state mgmt    │  │  → SHRINCS verify  │
-            └─────────────────────────┘  └────────────────────┘
-```
+The registry does not verify SHRINCS signatures itself. The owner is a trusted attestor and is therefore security-critical.
 
-**Token.** `DurabilisToken` is a standard BEP-20 with exactly 1,000,000,000
-DURA minted at deployment. There is no owner, no mint function, no pause, and
-no blacklist — the supply is immutable from the first block, so DURA behaves
-like a hard-cap asset from day one. Standard BEP-20 semantics keep it listed
-everywhere in the Binance ecosystem (Binance Wallet, PancakeSwap, block
-explorers).
+### 3.3 Hybrid wallet
+The wallet combines a conventional EVM key with a SHRINCS key. The EVM key controls normal chain transactions. The SHRINCS key signs application-layer challenges. The stateful signing path uses durable counters and tamper-evident state persistence; a stateless path is also available in the reference implementation.
 
-**QuantumRegistry.** An on-chain directory mapping each address to its
-48-byte SHRINCS public key. `bind`/`unbind` manage the mapping; each binding
-increments a nonce; `challengeFor(addr)` returns the canonical challenge
-string that verifiers ask the wallet to sign. The registry also exposes
-`isBound`, which the presale uses for its PQ bonus — the first token-launch
-incentive that rewards users for being quantum-ready.
+## 4. Authorization flow
+1. A user binds a SHRINCS public key to their EVM address through the registry.
+2. A service reads the current binding and requests the canonical challenge.
+3. The wallet signs the exact challenge using its SHRINCS private key.
+4. The service verifies the signature off-chain against the bound public key.
+5. If an on-chain verification flag is needed, a trusted attestor records the result with the expected nonce and public-key hash.
+6. Rebinding or unbinding invalidates the previous verification state.
 
-**Presale.** Three ascending-price stages use a 3:2:1 DURA-per-BNB rate ratio
-across cumulative BNB thresholds of 40/100/200 BNB. The 300,000,000 DURA
-presale allocation includes all potential 12% PQ bonuses. The 200 BNB hard
-cap, 40 BNB soft cap, 2 BNB per-wallet cap and 0.01 BNB minimum are unchanged.
-If the soft cap is missed, contributions are refunded in full. Claims open at
-finalization; an active QuantumRegistry binding at claim time qualifies the
-buyer for the 12% bonus. No inflation is created.
+Applications should also enforce expiry, audience, action scope and replay protection in their own authorization protocol. The registry challenge is a key-binding primitive, not a complete login or transaction authorization policy.
 
-**Wallet.** A hybrid dual-key wallet: one BIP 39 mnemonic derives both the
-secp256k1 key (BIP 32/44, standard EVM address) and the SHRINCS key
-(HMAC-SHA512 derivation of the 48-byte PQ seed). The wallet implements BIP
-363's state-management requirements: store-then-sign (durable, atomic,
-HMAC-tamper-evident state file written before every stateful signature),
-exhaustion records, and an always-available stateless fallback. Authorization
-signs registry challenges; verification is one function call.
-
-## 4. Tokenomics
-
-**Fixed supply: 1,000,000,000 DURA.** Minted once, at deployment, to the
-deployer for allocation. No inflation ever.
-
-| Allocation | Share | Tokens | Notes |
-|---|---|---|---|
-| Presale (public) | 30% | 300,000,000 | 3 escalating stages; +12% PQ-bound claim bonus |
-| Liquidity (PancakeSwap) | 20% | 200,000,000 | LP paired with presale BNB; locked 12 months |
-| Staking & rewards | 25% | 250,000,000 | Emissions to stakers begin post-listing |
-| Team | 15% | 150,000,000 | 12-month cliff then linear vesting |
-| Reserve & PQ R&D | 10% | 100,000,000 | PQ library hardening, audits, BIP 363 tooling |
-
-The presale allocation is capped at 300,000,000 DURA (30% of supply),
-including the maximum possible 12% PQ bonus. The base-token budget is
-300,000,000 / 1.12 = 267,857,142.857142857 DURA. The contract derives a
-single integer-wei rate unit by dividing that base budget by 340 weighted
-BNB units (40×3 + 60×2 + 100×1), then applies stage multipliers of 3, 2 and 1.
-This produces approximately 2,363,445.378151 / 1,575,630.252101 /
-787,815.126050 base DURA per BNB. Thus each later stage has a higher BNB
-price per DURA. The approximate stage allocation at a fully subscribed 200 BNB
-raise is:
-
-| Stage | Base DURA | Maximum 12% bonus | Maximum total |
-|---|---:|---:|---:|
-| Stage 1 (40 BNB) | 94,537,815.126050 | 11,344,537.815126 | 105,882,352.941176 |
-| Stage 2 (60 BNB) | 94,537,815.126050 | 11,344,537.815126 | 105,882,352.941176 |
-| Stage 3 (100 BNB) | 78,781,512.605042 | 9,453,781.512605 | 88,235,294.117647 |
-| **Total** | **267,857,142.857142** | **32,142,857.142857** | **300,000,000** |
-
-The allocation is a ceiling; any bonus not earned by a PQ-bound wallet remains
-undistributed.
-
-## 5. The presale in detail
-
-- **Stages.** Contribution pricing walks the cumulative raise: the first
-  40 BNB receives approximately 2,363,445.378151 base DURA/BNB; the next
-  60 BNB receives approximately 1,575,630.252101; the final 100 BNB receives
-  approximately 787,815.126050. The contract's `quote()` handles purchases
-  crossing a stage boundary. The website mirrors the same stage rates.
-- **Bonus and allocation ceiling.** Every contribution reserves its base DURA
-  plus a potential 12% bonus against the 300M presale ceiling. Only wallets
-  with an active QuantumRegistry binding at claim time receive the bonus.
-  The incentive is available in all three stages; it is not limited to an
-  early-buyer tier.
-- **Refunds.** If the soft cap (40 BNB) is missed, the owner enables
-  refunds and every contributor can withdraw their full BNB — no fees, no
-  burns, nothing confiscated.
-
-## 6. Security model & honest scope
-
-Durabilis' PQ layer protects **authorization and identity** — registry
-challenges, service logins, attestations, and (roadmap) multisig vaults.
-EVM *transactions* still use ECDSA, as does every BEP-20 today; when BNB
-Chain ships PQ consensus features, the registry already provides the anchor
-for migration (rebind a fresh PQ key; old challenges die with the nonce).
-We state this plainly: no third party can make a Binance chain quantum-safe
-at the consensus layer; Durabilis builds the application-layer half now,
-exactly as BIP 363 itself does for Bitcoin.
-
-Threat-model details, state-reuse rules, and known limitations (including
-that an unaudited `bind` can register arbitrary bytes — possession is proven
-via the challenge flow, not by binding alone) are in `docs/security.md`.
-
-## 7. Roadmap
-
-| Quarter | Milestone |
+## 5. DURA token reference
+| Property | Specification |
 |---|---|
-| Q1 2027 | Mainnet deployment; presale; CLI wallet v1 (this stack) |
-| Q2 2027 | PancakeSwap listing; claims; staking module |
-| Q3 2027 | PQ explorer & exchange-grade PQ auth standard (challenge flow) |
-| Q4 2027 | Hardware-wallet integration with state offloading (BIP 363 state guide) |
-| 2028 | PQ-native multisig vaults; hybrid P-521 research track |
+| Name | Durabilis |
+| Symbol | DURA |
+| Standard | BEP-20 |
+| Decimals | 18 |
+| Fixed supply | 1,000,000,000 DURA |
+| Minting | Minted once at deployment; no ongoing mint function |
+
+The token contract is independent of the SHRINCS authorization flow. No token distribution, vesting or fundraising commitments should be inferred from its existence.
+
+## 6. Security model and limitations
+Durabilis' post-quantum layer protects application-layer identity and authorization workflows. It does not change the cryptography used by BNB Chain consensus or EVM transaction authorization.
+
+- The registry's setPQVerified flag is based on a trusted owner attestation. The contract does not independently verify SHRINCS.
+- The registry owner is a security-critical authority. Production use would require carefully governed multisig custody and a documented verifier process.
+- Stateful signing depends on durable, non-reused state. Loss, rollback or duplication can undermine one-time-key safety.
+- The vendored SHRINCS implementation is reference / demo-grade and is not constant-time.
+- The repository has not undergone a full independent cryptographic, wallet or smart-contract audit.
+
+Do not use this reference implementation to protect significant funds or production identities.
+
+## 7. Development roadmap
+1. Improve reproducible tests and invite independent review.
+2. Complete controlled testnet validation of token and registry deployment.
+3. Harden the verifier trust model and wallet state handling.
+4. Commission independent security reviews before any production-readiness decision.
+5. Explore PQ explorer tooling, hardware-wallet integration and broader application-layer integrations.
 
 ## 8. Conclusion
+Durabilis is a focused research and developer project for post-quantum identity and authorization. Its core contribution is an inspectable workflow linking a hybrid wallet, an on-chain SHRINCS public-key registry and off-chain signature verification. It does not make BNB Chain consensus or ordinary EVM transfers post-quantum secure, and it is not audited production software.
 
-Durabilis does not promise a quantum-proof blockchain — nobody can deliver
-that today on any major network. What it delivers is the credible,
-standard-aligned quantum-readiness layer that the industry itself is
-converging on (BIP 363), applied to the Binance ecosystem: fixed 1B supply,
-registry-anchored PQ identity, hybrid wallet with disciplined state
-management, and a presale that pays users to adopt post-quantum keys. The
-stack is complete, tested end-to-end, and open source.
-
----
-
-*References: BIP 363 draft v0.2.0 (SHRINCS) via bitcoin/bips PR #2407; FIPS 205
-(SLH-DSA); BIP 39/32/44; BNB Smart Chain BEP-20. This document is technical
-description, not investment advice.*
+*References: BIP 363 / SHRINCS draft material; FIPS 205 (SLH-DSA); BIP 39/32/44; BNB Smart Chain BEP-20. Technical description only.*

@@ -1,128 +1,53 @@
 # Durabilis Protocol Specification
 
-Version 1.1 — Durabilis application-layer protocol on BNB Smart Chain.
-Status: experimental reference implementation; PQ verification is performed off-chain and attested by a trusted registry owner.
+Version 2.0 — application-layer identity and authorization on BNB Smart Chain.  
+Status: experimental reference implementation; SHRINCS verification is performed off-chain and may be attested by a trusted registry owner.
 
 ## 1. Overview
+Durabilis combines a standard BEP-20 reference token with an application-layer post-quantum identity flow. The token is a separate component; the authorization protocol is built around the wallet and QuantumRegistry.
 
-Durabilis layers BIP 363 (SHRINCS) post-quantum authorization on top of a
-standard BEP-20 token on BNB Smart Chain. The design keeps the chain layer
-fully compatible with the Binance ecosystem (BEP-20, wallets, explorers,
-PancakeSwap) while adding a quantum-resistant identity layer that follows the
-BIP's own application-layer philosophy.
-
-**Why not PQ in the EVM consensus?** BIP 363 itself is an application-layer
-spec: it defines keygen/sign/verify, not Script or consensus rules, and its
-verification cost (255–2,792 SHA-256 compressions per signature) would be
-prohibitive in EVM gas even if desired. The Durabilis registry approach stores
-PQ public keys and their hashes on-chain, with off-chain verification — the
-same integration model BIP 363 envisions for Bitcoin services.
+The registry stores public-key bindings and issues nonce-bound challenges. Wallets sign those challenges with SHRINCS. Services verify signatures off-chain.
 
 ## 2. Identity: the dual-key model
+A Durabilis wallet manages two independent keypairs:
+- **EVM key:** controls ordinary BNB Smart Chain transactions and contract calls.
+- **SHRINCS key:** signs application-layer challenges and attestations.
 
-Every Durabilis wallet has two keypairs bound to the same BIP 39 mnemonic:
+A successful SHRINCS signature does not replace the EVM transaction signature. The chain still validates transactions using its existing account-signature mechanism.
 
-| Key | Scheme | Used for |
-|---|---|---|
-| EC key | secp256k1, BIP 32/44 (`m/44'/60'/0'/0/0`) | BNB Chain transactions (standard EVM ECDSA) |
-| PQ key | SHRINCS (BIP 363), unbalanced FXMSS tree, depth 255 | post-quantum authorization signatures |
+## 3. Registry interface
+### bind(bytes pqPubkey)
+Registers or rotates the caller's 48-byte SHRINCS public key. A successful bind increments the caller's nonce, activates the binding and clears any previous verification attestation.
 
-PQ seed derivation (deterministic from the BIP 39 seed):
+### unbind()
+Deactivates the caller's binding and clears its verification flag.
 
-```
-seed      = PBKDF2-HMAC-SHA512(mnemonic, "mnemonic"+passphrase, 2048)   # BIP 39
-pq_seed   = HMAC-SHA512(key=b"durabilis-pq/v1", msg=seed)[:48]
-sk, pk    = shrincs_keygen(pq_seed, sf_structure=(1, 255))
-```
+### challengeFor(address account)
+Returns a domain-separated challenge containing the account address, registry contract address, current binding nonce and current chain ID. The challenge changes when the account rebinds its key or uses a different registry / chain context.
 
-The public key is exactly the BIP 363 48-byte `PK = pk_seed ‖ sl_root ‖ sf_root`.
+### setPQVerified(address subject, uint64 expectedNonce, bytes32 expectedPkHash, bool verified)
+Allows the registry owner to record an off-chain verification result, provided the binding is active and both the nonce and public-key hash still match.
 
-## 3. On-chain registry (QuantumRegistry)
+### isBound(address) and isVerified(address)
+Expose the current binding and trusted attestation state to integrations.
 
-- `bind(bytes pqPubkey)` — register or rotate the 48-byte PQ public key of
-  `msg.sender`; increments a per-address `nonce`.
-- `unbind()` — deactivate.
-- `challengeFor(address)` — returns the canonical authorization challenge:
+## 4. Recommended verifier flow
+1. Read the user's active binding and public key.
+2. Request the current challenge from the registry.
+3. Ask the wallet to sign the exact challenge bytes with SHRINCS.
+4. Verify the signature off-chain against the bound public key.
+5. Apply application-specific authorization rules, including audience, action scope, expiry and replay protection.
+6. If an on-chain attestation is needed, have the trusted verifier submit setPQVerified with the current nonce and public-key hash.
 
-```
-challenge = "durabilis-pq-auth/v2/" ‖ hex(owner) ‖ "/" ‖ hex(registry) ‖ "/" ‖ nonce ‖ "/" ‖ chainId
-```
+A verifier must not accept a stale challenge after a key rotation or unbind operation. A production protocol should include explicit expiry and service-specific audience binding in its signed message.
 
-- `isBound(address)` — indicates only that a 48-byte public key is registered; it is NOT proof of PQ-key ownership.
-- `setPQVerified(address, expectedNonce, expectedPkHash, bool)` — registry-owner attestation after an independent verifier has validated a SHRINCS signature over the current challenge.
-- `isVerified(address)` — integration point used by the presale for the +12% PQ bonus. Rebinding or unbinding clears verification.
+## 5. Trust and security boundaries
+The registry does not execute SHRINCS verification. Its owner is a trusted attestor and can set the verification flag for an active binding. This authority must be treated as security-critical.
 
-**Challenge semantics.** The nonce increments on every rebind, the registry address is included for domain separation, and the attestation checks the exact nonce and public-key hash to prevent stale-verification races. A recorded
-SHRINCS signature over an old challenge cannot be replayed after key
-rotation. `chainId` binds the challenge to the network (mainnet 56 / testnet
-97). The full challenge is signed by the wallet with the fixed SHRINCS
-context string `ctx = "durabilis"`.
+Binding a public key proves only that an address submitted those bytes. It does not, by itself, prove possession of the corresponding private key. Proof of possession occurs when the wallet signs a fresh challenge and a verifier checks that signature.
 
-**Verification model.** The registry does not perform SHRINCS verification on-chain. A trusted verifier/operator must:
-1. reads the subject's 48-byte pubkey from `getPQPubkey` / `PQBound` events,
-2. fetches `challengeFor(subject)`,
-3. asks the subject's wallet to `pq-sign` that exact string,
-4. verifies the SHRINCS signature against the pubkey with `ctx="durabilis"`,
-5. only after successful verification, calls `setPQVerified(subject, true)` from the registry owner account.
+## 6. DURA token
+DurabilisToken is a fixed-supply BEP-20 reference token with 1,000,000,000 units minted at deployment. The token is not a prerequisite for SHRINCS key binding or off-chain verification.
 
-This is a trusted-attestor design, not trustless on-chain PQ verification. The registry owner can grant or revoke verification and is therefore a security-critical authority; production use requires multisig custody, a documented verifier process, independent review, and monitoring. The presale awards its bonus only to `isVerified` addresses.
-
-## 4. Wallet PQ state management (BIP 363 state guide)
-
-The stateful FXMSS path must never sign two different messages with the same
-counter. Durabilis implements the BIP 363 "On Managing State" requirements:
-
-- **Store-then-sign.** The counter is incremented and the state file is
-  fsynced+atomically renamed BEFORE the signature is computed.
-- **Durable storage.** State lives in `wallet/state/<keystore>.state`
-  (atomic `os.replace`, HMAC-SHA256 tamper-evidence with a key derived from
-  the PQ seed). The guide's recommendation of secure-element storage applies
-  to production hardware; the file store is the software analog.
-- **Exhaustion records.** When the counter exceeds the tree capacity, an
-  authenticated `exhausted: true` record is written and all future signatures
-  take the stateless path.
-- **Fallback.** The stateless SLH-DSA-based path is always available and needs
-  no state — usable on fresh restores where signing history is unrecoverable.
-
-## 5. Token (DurabilisToken)
-
-Standard BEP-20 with fixed 1,000,000,000 DURA minted at construction, no
-owner, no mint, no pause, no blacklist. See `contracts/DurabilisToken.sol`.
-
-## 6. Presale (DurabilisPresale)
-
-- 3 escalating stages: 2,400 / 3,000 / 3,750 DURA per BNB (thresholds at 40 /
-  100 / 200 BNB raised).
-- Hard cap 200 BNB, soft cap 40 BNB, min 0.01 BNB, max 2 BNB per wallet.
-- `contribute()` payable; `quote(bnb)` returns DURA at current stage pricing.
-- `finalize()` (owner, soft cap met, and either the close time reached or
-  hard cap reached) sweeps BNB to the treasury safe and opens claims;
-  `claim()` pays purchased DURA, +12% (bps 1200) extra if the claimer
-  `isVerified` in the QuantumRegistry.
-- `enableRefunds()` can be enabled by the owner while the soft cap has not
-  been met and the presale has not been finalized.
-- `enableRefunds()` + `refund()` path when the soft cap is missed: full BNB
-  refunds, `purchasedDura` zeroed.
-
-## 7. Cryptographic parameters (from BIP 363 v0.2.0)
-
-| Parameter | Value |
-|---|---|
-| Hash | SHA-256 only |
-| Public key | 48 bytes (pk_seed 16 ‖ sl_root 16 ‖ sf_root 16) |
-| Secret key | 82 bytes serialized |
-| Stateful sig | 548–4,615 bytes (FXMSS; WOTS+C, 32 chains ×16B, constant-sum 240) |
-| Stateless sig | 5,777 bytes (SLH-DSA-based; n=16, d=5, h′=9, a=13, k=10) |
-| Stateless budget | 2^40 signatures |
-| Security target | NIST category 1 (128-bit classical / 64-bit quantum) |
-
-## 8. Limitations & future work
-
-- On-chain SHRINCS verification is intentionally out of scope (gas); a future
-  EVM precompile could change this.
-- The vendored `shrincs.py` is the official executable-spec implementation:
-  correct but slow and non-constant-time; production deployments need an
-  optimized, hardened implementation (e.g. Blockstream's Jade experiments
-  reported 64 ms stateful signing with caching).
-- PQ multisig (2-of-3 vaults) is roadmap work, mirroring community work on
-  Bitcoin.
+## 7. Implementation status
+The current repository is experimental reference software. The baseline tests exercise key binding, challenge generation, key rotation and off-chain SHRINCS verification. They do not constitute a production audit or a formal proof of the protocol's security.
