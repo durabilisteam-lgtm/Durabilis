@@ -1,3 +1,208 @@
+# 🛡️ Durabilis — Quantum-Resistant Blockchain Node
+
+Durabilis is a post-quantum blockchain implementation built in Rust, using **ML-DSA (FIPS 204 / Dilithium3)** lattice-based digital signatures. Designed to survive the cryptographic impact of quantum computers on traditional ECDSA/RSA-based chains.
+
+## 🧬 Architecture
+
+- **Language:** Rust (Edition 2021)
+- **Consensus:** PoW (SHA3-256)
+- **Signature Scheme:** ML-DSA (Dilithium3) — NIST FIPS 204 Standard
+- **Key Encapsulation:** Ready for ML-KEM (FIPS 203) integration
+- **Storage:** JSON-based persistent chain (`blockchain.json`)
+- **Protocol:** JSON-RPC 2.0 over HTTP
+
+## 🚀 Live Public Testnet
+
+A public node is currently live for testing. Feel free to ping the endpoint:
+
+```
+https://curly-couscous-wvq7r97j45x7fr6j-9944.app.github.dev
+```
+
+### Browser Check (GET)
+Simply open the URL in your browser to see node status:
+```json
+{
+  "name": "Durabilis Node",
+  "version": "4.0",
+  "status": "active",
+  "cryptography": "ML-DSA (Dilithium3)",
+  "chain_length": 1,
+  "message": "Use POST method for JSON-RPC calls"
+}
+```
+
+### RPC Endpoint (POST)
+Use any HTTP client (curl, Postman, etc.) to interact with the node:
+
+```bash
+curl -X POST -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"chain_getBlockCount","id":1}' \
+  https://curly-couscous-wvq7r97j45x7fr6j-9944.app.github.dev
+```
+
+## 📡 JSON-RPC API
+
+### `chain_getBlockCount`
+Returns the total number of blocks in the chain.
+
+**Request:**
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "chain_getBlockCount",
+  "id": 1
+}
+```
+
+**Response:**
+```json
+{
+  "jsonrpc": "2.0",
+  "result": 1,
+  "id": 1
+}
+```
+
+### `chain_getMempoolSize`
+Returns the number of pending transactions in the mempool.
+
+**Request:**
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "chain_getMempoolSize",
+  "id": 2
+}
+```
+
+### `chain_submitTransaction`
+Submit a signed transaction to the mempool. The node verifies the ML-DSA (Dilithium3) signature before accepting.
+
+**Request:**
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "chain_submitTransaction",
+  "params": {
+    "sender": "<hex-encoded-public-key>",
+    "recipient": "<recipient-address>",
+    "amount": 50,
+    "signature": "<hex-encoded-signature>",
+    "public_key": "<hex-encoded-public-key>"
+  },
+  "id": 3
+}
+```
+
+**Response (Success):**
+```json
+{
+  "jsonrpc": "2.0",
+  "result": "Transaction added to mempool",
+  "id": 3
+}
+```
+
+**Response (Invalid Signature):**
+```json
+{
+  "jsonrpc": "2.0",
+  "error": {
+    "code": -32000,
+    "message": "Invalid signature"
+  },
+  "id": 3
+}
+```
+
+## 💻 Local Node Setup
+
+### Requirements
+- Rust (latest stable)
+- Build tools (clang, cmake, pkg-config)
+
+### Install Build Dependencies
+
+**Ubuntu/Debian:**
+```bash
+sudo apt update
+sudo apt install -y build-essential clang cmake pkg-config libssl-dev
+```
+
+### Clone & Build
+```bash
+git clone https://github.com/YOUR_USERNAME/durabilis.git
+cd durabilis
+cargo build --release
+```
+
+### Run the Node
+```bash
+cargo run --release
+```
+
+The node will start on `127.0.0.1:9944` and persist the blockchain to `blockchain.json`.
+
+## 👛 CLI Wallet
+
+A separate wallet CLI is provided for generating ML-DSA keypairs and signing transactions locally.
+
+### Setup
+```bash
+cargo new durabilis-wallet --bin
+cd durabilis-wallet
+```
+
+### Dependencies (`Cargo.toml`)
+```toml
+[dependencies]
+pqcrypto-dilithium = "0.4"
+pqcrypto-traits = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.11", features = ["blocking", "json"] }
+hex = "0.4"
+```
+
+### Commands
+```bash
+# Generate new quantum-resistant wallet
+cargo run -- generate
+
+# Show your public address
+cargo run -- address
+
+# Check node health
+cargo run -- check
+
+# Send transaction to recipient
+cargo run -- send <recipient_address> <amount>
+```
+
+## 🗺️ Roadmap
+
+- [x] ML-DSA (FIPS 204) signature verification
+- [x] JSON-RPC 2.0 endpoint
+- [x] Persistent chain storage
+- [x] Mempool for pending transactions
+- [x] CLI wallet with quantum key generation
+- [ ] WebSocket support for real-time block notifications
+- [ ] RocksDB integration for high-performance storage
+- [ ] P2P networking (libp2p)
+- [ ] Hybrid ML-DSA + SLH-DSA (FIPS 205) signatures
+- [ ] BNB Chain (BSC) bridge via ZK-Coprocessor
+
+## 📚 References
+
+- [NIST FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final)
+- [NIST FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final)
+- [NIST FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
+- [pqcrypto-dilithium crate](https://crates.io/crates/pqcrypto-dilithium)
+
+## 📜 License
+
+MIT
 # Durabilis
 
 **Open-source post-quantum identity and authorization research for the BNB ecosystem.**
