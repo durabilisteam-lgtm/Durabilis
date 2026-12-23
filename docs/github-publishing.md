@@ -27,6 +27,6 @@ After publishing, open the repository's Actions tab and confirm that the automat
 
 ## 3. Security notice
 
-The initial package is an experimental command-line wallet, not a graphical application. It has not received an independent security audit. Use newly generated disposable test wallets and BSC testnet only.
+The command-line wallet is experimental reference software, not a graphical application, and has not received an independent security audit. Use newly generated disposable test wallets and BSC testnet only.
 
 Never upload a seed phrase, private key, keystore, or SHRINCS state file to GitHub, issues, or chat. Do not use real funds.
