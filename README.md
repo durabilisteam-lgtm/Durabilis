@@ -7,6 +7,10 @@
 - **Post-quantum scheme:** BIP 363 — **SHRINCS** (hash-based, semi-stateful, SHA-256 only)
 - **Repository layout:** contracts (Solidity 0.8.28), wallet (Python CLI), website (presale dApp), tests, docs
 
+## Project presentation
+
+See the [English project overview](docs/presentation.md) for a concise introduction to the architecture, cryptographic scope, token design, roadmap and current limitations.
+
 ## What "BIP 363 accordance" means here
 
 BIP 363 (assigned Dec 15, 2026; draft v0.2.0) specifies SHRINCS as an
