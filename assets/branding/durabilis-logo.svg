@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Durabilis</title>
+  <desc id="desc">A metallic letter D inside a shield, encircled by a golden orbit.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071426"/><stop offset="1" stop-color="#020711"/></linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#9eafc4"/><stop offset="1" stop-color="#e8f2ff"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#45d4ff"/><stop offset="1" stop-color="#0756a9"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a0"/><stop offset=".45" stop-color="#ffb51b"/><stop offset="1" stop-color="#d87900"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="512" height="512" rx="92" fill="url(#bg)"/>
+  <path d="M256 48 407 105v135c0 103-63 174-151 224-88-50-151-121-151-224V105z" fill="#071a30" stroke="url(#silver)" stroke-width="13"/>
+  <path d="M256 70 385 119v120c0 87-51 148-129 195-78-47-129-108-129-195V119z" fill="none" stroke="url(#blue)" stroke-width="5" opacity=".9"/>
+  <path d="M190 151h87c67 0 108 43 108 105s-41 105-108 105h-87V151zm48 43v124h37c41 0 63-22 63-62s-22-62-63-62h-37z" fill="url(#silver)" fill-rule="evenodd"/>
+  <path d="M73 292C139 191 352 132 449 207c28 22 20 55-10 83-81 77-289 112-376 57-30-19-28-36 10-55" fill="none" stroke="#7b4a00" stroke-width="17" opacity=".5"/>
+  <path d="M67 286C137 187 351 130 446 205c29 23 19 55-11 83-81 77-288 112-375 57-30-19-28-36 7-59" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M242 365h28v35h-28z" fill="url(#blue)" opacity=".9"/>
+  <path d="M224 365v-12a32 32 0 0 1 64 0v12" fill="none" stroke="#39caff" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="256" cy="381" r="8" fill="#071426" stroke="#bceeff" stroke-width="3"/>
+  <path d="M256 389v9" stroke="#bceeff" stroke-width="4" stroke-linecap="round"/>
+</svg>

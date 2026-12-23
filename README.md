@@ -1,5 +1,9 @@
 # Durabilis
 
+<p align="center">
+  <img src="assets/branding/durabilis-logo.svg" alt="Durabilis logo" width="240">
+</p>
+
 **Post-quantum authorization wallet and fixed-supply token for BNB Smart Chain.**
 
 - **Name:** Durabilis · **Symbol:** DURA · **Standard:** BEP-20 (Binance Network)
