@@ -24,9 +24,9 @@ Durabilis keeps exactly that scope and ports it to BNB Smart Chain:
 3. Full state management follows the BIP 363 state guide: store-then-sign,
    durable counters, exhaustion records, stateless fallback.
 
-## Downloadable wallet builds
+## Wallet distribution
 
-The wallet is currently a **command-line application**, not a graphical desktop wallet. The GitHub Actions workflow in `.github/workflows/wallet-release.yml` builds standalone Windows, Linux, and macOS packages when a `wallet-v*` tag is pushed. The website download page reads the latest GitHub Release; configure `website/downloads-config.js` with the public `OWNER/REPOSITORY` first. Initial packages are unsigned and unaudited. Community testing must use disposable wallets and BSC testnet only.
+The wallet is currently provided as source code for developers and reviewers. This repository does not publish prebuilt wallet binaries or manage downloadable wallet releases. Build and run the CLI locally by following the setup instructions below.
 
 ## Quick start
 

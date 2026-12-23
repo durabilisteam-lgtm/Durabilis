@@ -23,21 +23,10 @@ The script is intended to push only to `https://github.com/durabilisteam-lgtm/Du
 
 You may be asked to authenticate during the first push. Sign in using GitHub CLI or Git Credential Manager.
 
-After publishing, open the repository's Actions tab and confirm that the expected workflows are present and complete successfully.
+After publishing, open the repository's Actions tab and confirm that the automated test workflows complete successfully. GitHub Actions is used for continuous integration only; wallet binaries and versioned software releases are not published from this repository.
 
-## 3. Build a wallet release
+## 3. Security notice
 
-First review the GitHub Actions results for the `main` branch. When the release workflow and all required tests are passing, create and push a version tag from the project root:
-
-```powershell
-git tag wallet-v0.1.0
-git push origin wallet-v0.1.0
-```
-
-The tag triggers Windows, Linux, and macOS package builds and creates a GitHub Release. Do not distribute a release unless its build and test workflows have completed successfully.
-
-## 4. Security notice
-
-The initial package is an experimental command-line wallet, not a graphical application. It has not received an independent security audit. Use newly generated disposable test wallets and BSC testnet only.
+The command-line wallet is experimental reference software, not a graphical application, and has not received an independent security audit. Use newly generated disposable test wallets and BSC testnet only.
 
 Never upload a seed phrase, private key, keystore, or SHRINCS state file to GitHub, issues, or chat. Do not use real funds.
