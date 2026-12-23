@@ -1,582 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Durabilis — Post-Quantum Authorization on BNB Chain (BIP 363 / SHRINCS)</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta property="og:title" content="Durabilis — Post-Quantum Authorization on BNB Chain">
-<meta property="og:description" content="Durabilis (DURA): fixed-supply BEP-20 on BNB Smart Chain with BIP 363 (SHRINCS) post-quantum authorization. Explore the project and protocol.">
-<style>
-:root {
-  --bg: #06070f;
-  --bg2: #0b0d1a;
-  --card: #101326;
-  --card2: #161a33;
-  --line: #232748;
-  --txt: #e8eaf6;
-  --muted: #9aa0c3;
-  --accent: #7c5cff;
-  --accent2: #4dd6a9;
-  --gold: #f0c987;
-  --danger: #ff6b7a;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: var(--bg);
-  color: var(--txt);
-  line-height: 1.6;
-}
-.wrap { width: min(1100px, 92%); margin: 0 auto; }
-
-/* ---------- header ---------- */
-header {
-  position: sticky; top: 0; z-index: 50;
-  background: rgba(6,7,15,.85); backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
-}
-.nav { display: flex; align-items: center; gap: 1rem; padding: .8rem 0; }
-.brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.15rem; color: var(--txt); text-decoration: none; }
-.logo { width: 34px; height: 34px; display: block; }
-.logo svg { width: 100%; height: 100%; display: block; }
-.navlinks { display: flex; gap: 1.1rem; margin-left: auto; align-items: center; }
-.navlinks a { color: var(--muted); text-decoration: none; font-size: .92rem; transition: color .2s; }
-.navlinks a:hover { color: var(--txt); }
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  background: linear-gradient(135deg, var(--accent), #5a3ff0);
-  color: #fff; border: 0; border-radius: 10px; padding: .6rem 1.2rem;
-  font-weight: 700; cursor: pointer; text-decoration: none; font-size: .95rem;
-  transition: transform .15s, box-shadow .2s;
-}
-.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,92,255,.35); }
-.btn.small { padding: .45rem .9rem; font-size: .85rem; }
-.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--txt); }
-.btn.ghost:hover { box-shadow: none; border-color: var(--accent); }
-.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
-
-/* ---------- hero ---------- */
-.hero {
-  padding: clamp(3rem, 8vw, 6rem) 0 clamp(2.5rem, 6vw, 4.5rem);
-  background:
-    radial-gradient(800px 400px at 70% -10%, rgba(124,92,255,.18), transparent),
-    radial-gradient(600px 300px at 20% 110%, rgba(77,214,169,.12), transparent);
-  text-align: center;
-}
-.hero-logo { display: inline-block; width: clamp(64px, 14vw, 96px); height: clamp(64px, 14vw, 96px); margin-bottom: .6rem; filter: drop-shadow(0 8px 30px rgba(124,92,255,.35)); }
-.hero-logo svg { width: 100%; height: 100%; display: block; }
-.tag {
-  display: inline-flex; align-items: center; gap: .5rem;
-  border: 1px solid var(--line); background: var(--card);
-  color: var(--accent2); border-radius: 999px;
-  padding: .35rem 1rem; font-size: .8rem; font-weight: 600; letter-spacing: .05em;
-}
-.tag .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
-@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
-h1 {
-  font-size: clamp(2.4rem, 7vw, 4.2rem); font-weight: 900; line-height: 1.12;
-  letter-spacing: -.02em; margin: 1rem 0 .8rem;
-  background: linear-gradient(135deg, #fff 30%, #b8a9ff 70%, var(--accent2));
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-}
-.sub { color: var(--muted); font-size: clamp(1rem, 2.4vw, 1.2rem); max-width: 640px; margin: 0 auto 2rem; }
-.hero-cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-top: 3rem; }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1rem; }
-.stat b { display: block; font-size: 1.45rem; color: var(--txt); }
-.stat span { color: var(--muted); font-size: .8rem; }
-
-/* ---------- sections ---------- */
-section { padding: clamp(3rem, 7vw, 5rem) 0; }
-section.alt { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; letter-spacing: -.01em; margin-bottom: .6rem; }
-.lead { color: var(--muted); max-width: 720px; margin-bottom: 2rem; }
-
-.grid { display: grid; gap: 1.2rem; }
-.grid.cols2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.grid.cols3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.card {
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 1.5rem; transition: border-color .2s;
-}
-.card:hover { border-color: #3a3f70; }
-.card h3 { font-size: 1.1rem; margin-bottom: .5rem; display: flex; align-items: center; gap: .5rem; }
-.card p { color: var(--muted); font-size: .92rem; }
-.card .ic {
-  width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center;
-  background: rgba(124,92,255,.15); color: var(--accent); font-size: 1.1rem;
-}
-
-/* ---------- presale ---------- */
-.presale-box {
-  background: linear-gradient(160deg, var(--card2), var(--card));
-  border: 1px solid var(--line); border-radius: 20px;
-  padding: clamp(1.2rem, 3vw, 2.2rem);
-}
-.presale-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.4rem; }
-.badge-live {
-  display: inline-flex; align-items: center; gap: .5rem;
-  background: rgba(77,214,169,.12); border: 1px solid rgba(77,214,169,.35); color: var(--accent2);
-  border-radius: 999px; padding: .3rem .9rem; font-size: .82rem; font-weight: 700;
-}
-.badge-live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
-#stage-label { color: var(--gold); font-weight: 800; }
-.stagebar { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: 1rem 0 1.6rem; }
-.stage {
-  background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: .8rem .9rem; text-align: center;
-}
-.stage .r { font-weight: 800; color: var(--txt); font-size: 1.05rem; }
-.stage .t { color: var(--muted); font-size: .72rem; margin-top: .2rem; }
-.stage.active { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2) inset; }
-.stage.active .r { color: var(--accent2); }
-.stage.done { border-color: #3a3f70; opacity: .7; }
-.stage.done .r::after { content: " ✓"; color: var(--accent2); }
-.progress { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.progress .fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .8s; }
-.progress-row { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; margin: .5rem 0 1.6rem; }
-#raised-amount { color: var(--txt); font-weight: 700; }
-
-.quote-row { display: flex; gap: .8rem; align-items: stretch; flex-wrap: wrap; }
-#bnb-input {
-  flex: 1; min-width: 220px;
-  background: var(--bg); border: 1px solid var(--line); color: var(--txt);
-  border-radius: 12px; padding: .85rem 1rem; font-size: 1.05rem; font-family: inherit;
-}
-#bnb-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
-.quote-result {
-  background: rgba(124,92,255,.07); border: 1px dashed #3a3f70; border-radius: 12px;
-  padding: .85rem 1.2rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-}
-#quote-dura { font-size: 1.35rem; font-weight: 800; color: var(--accent2); }
-#quote-bonus { color: var(--gold); font-size: .85rem; font-weight: 600; }
-.presale-actions { display: flex; gap: .8rem; margin-top: 1.4rem; flex-wrap: wrap; }
-.note { color: var(--muted); font-size: .78rem; margin-top: 1rem; }
-#tx-status { margin-top: 1rem; font-size: .85rem; color: var(--accent2); display: none; }
-#tx-status.err { color: var(--danger); }
-
-/* ---------- roadmap ---------- */
-.timeline { list-style: none; border-left: 2px solid var(--line); padding-left: 1.4rem; }
-.timeline li { position: relative; margin-bottom: 1.6rem; }
-.timeline li::before {
-  content: ""; position: absolute; left: -1.55rem; top: .35rem;
-  width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(124,92,255,.18);
-}
-.timeline b { display: block; }
-.timeline span { color: var(--muted); font-size: .9rem; }
-
-/* ---------- footer ---------- */
-footer { border-top: 1px solid var(--line); padding: 2.5rem 0 3rem; color: var(--muted); font-size: .85rem; }
-.fgrid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2rem; }
-.fgrid a { color: var(--muted); text-decoration: none; display: block; margin-bottom: .4rem; }
-.fgrid a:hover { color: var(--txt); }
-.copy { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 1.2rem; color: #6a70a0; }
-
-@media (max-width: 760px) {
-  .navlinks a.hide-mobile { display: none; }
-  .fgrid { grid-template-columns: 1fr; }
-  .stagebar { grid-template-columns: 1fr; }
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08101f">
+  <meta name="description" content="Durabilis is an open-source research project exploring SHRINCS post-quantum identity and authorization for the BNB ecosystem.">
+  <meta property="og:title" content="Durabilis — Post-Quantum Identity">
+  <meta property="og:description" content="An open-source application-layer post-quantum identity and authorization project.">
+  <meta property="og:image" content="../assets/logo/og-card.svg">
+  <title>Durabilis — Post-Quantum Identity &amp; Authorization</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:dark;--bg:#08101f;--panel:#101f36;--line:#263b57;--text:#edf4fb;--muted:#a2b4c8;--cyan:#42d4dc;--gold:#f0bd62}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 78% 5%,#132b46 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.65 Inter,system-ui,Segoe UI,sans-serif}
+    a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+    header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}.brand{display:flex;gap:12px;align-items:center;font-weight:800;letter-spacing:.12em}.brand img{width:38px;height:38px}
+    nav{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}nav a{color:var(--muted)}
+    .hero{padding:100px 0 78px;max-width:850px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+    h1{font-size:clamp(42px,7vw,76px);line-height:1.04;letter-spacing:-.045em;margin:18px 0}.hero p{font-size:20px;color:var(--muted);max-width:740px}
+    .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-block;padding:12px 19px;border-radius:8px;border:1px solid var(--line);font-weight:700}.btn.primary{background:var(--cyan);color:#06131f;border-color:var(--cyan)}
+    section{padding:58px 0;border-top:1px solid var(--line)}h2{font-size:30px;line-height:1.2;margin:0 0 12px}h3{margin:0 0 9px;font-size:18px}.lead{color:var(--muted);max-width:760px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:23px}.card p{color:var(--muted);margin-bottom:0}
+    .flow{margin-top:24px;padding:24px;border:1px solid var(--line);border-radius:14px;background:#0c192b;font-weight:650}
+    .pill{display:inline-block;color:var(--gold);border:1px solid #6d5733;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+    .docs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:24px}.doc{padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+    footer{padding:34px 0 50px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+    @media(max-width:760px){header{align-items:flex-start;gap:18px;flex-direction:column}.grid{grid-template-columns:1fr}.docs{grid-template-columns:1fr}.hero{padding:70px 0 55px}nav{gap:14px}}
+  </style>
 </head>
 <body>
-
-<!-- Durabilis logo mark (inline for crispness): shield + Merkle tree = BIP 363 motif -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="dura-g1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c5cff"/>
-      <stop offset="1" stop-color="#4dd6a9"/>
-    </linearGradient>
-    <symbol id="dura-mark" viewBox="0 0 64 64">
-      <path d="M 14 10 Q 32 2 50 10 L 50 26 Q 50 44 32 58 Q 14 44 14 26 Z"
-            fill="none" stroke="url(#dura-g1)" stroke-width="5"/>
-      <path d="M 22 40 L 27 24 M 42 40 L 37 24" stroke="#dfe4ff" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="22" cy="42" r="5" fill="#7c5cff"/>
-      <circle cx="42" cy="42" r="5" fill="#7c5cff"/>
-      <circle cx="32" cy="30" r="4" fill="#5a3ff0"/>
-      <circle cx="32" cy="20" r="7" fill="#4dd6a9"/>
-      <circle cx="32" cy="20" r="3" fill="#ffffff" opacity="0.9"/>
-    </symbol>
-  </defs>
-</svg>
-
-<header>
-  <div class="wrap nav">
-    <a class="brand" href="#top"><span class="logo"><svg aria-hidden="true"><use href="#dura-mark"/></svg></span> Durabilis</a>
-    <nav class="navlinks">
-      <a href="#technology" class="hide-mobile">Technology</a>
-      <a href="#tokenomics" class="hide-mobile">Tokenomics</a>
-      <a href="#roadmap" class="hide-mobile">Roadmap</a>
-      <a href="#presale" class="btn small">Presale</a>
-    </nav>
-  </div>
-</header>
-
-<main id="top">
-  <!-- ================= hero ================= -->
-  <section class="hero">
-    <div class="wrap">
-      <span class="hero-logo" aria-hidden="true"><svg><use href="#dura-mark"/></svg></span>
-      <span class="tag"><span class="dot"></span> BIP 363 · SHRINCS · POST-QUANTUM</span>
-      <h1>Durabilis</h1>
-      <p class="sub">A fixed-supply BEP-20 ecosystem with BIP 363 (SHRINCS) post-quantum identity authorization. BNB Chain transactions still use conventional ECDSA; quantum protection applies to the application-layer authorization flow, not the chain's transaction signatures.</p>
-      <div class="hero-cta">
-        <a href="#presale" class="btn">Join the Presale</a>
-        <a href="#technology" class="btn ghost">How it works</a>
-      </div>
-      <div class="stats">
-        <div class="stat"><b>1,000,000,000</b><span>Fixed total supply (DURA)</span></div>
-        <div class="stat"><b>48 bytes</b><span>SHRINCS public key</span></div>
-        <div class="stat"><b>128-bit</b><span>Classical PQ security target</span></div>
-        <div class="stat"><b>BNB Smart Chain</b><span>BEP-20, EVM compatible</span></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#"><img src="../assets/logo/mark.svg" alt=""><span>DURABILIS</span></a>
+    <nav aria-label="Main navigation"><a href="#approach">Approach</a><a href="#architecture">Architecture</a><a href="#token">DURA</a><a href="#docs">Documentation</a><a href="https://github.com/durabilisteam-lgtm/Durabilis">GitHub</a></nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="eyebrow">Post-quantum identity · Open research</div>
+      <h1>Building a practical path to post-quantum authorization.</h1>
+      <p>Durabilis explores SHRINCS-based identity and authorization for applications connected to BNB Smart Chain — combining a hybrid wallet, an on-chain public-key registry and off-chain signature verification.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/durabilisteam-lgtm/Durabilis">Explore the source code</a>
+        <a class="btn" href="../docs/presentation.md">Project overview</a>
       </div>
     </div>
-  </section>
-
-  <!-- ================= technology ================= -->
-  <section id="technology" class="alt">
-    <div class="wrap">
-      <h2>Why quantum computers threaten today's crypto</h2>
-      <p class="lead">ECDSA and Schnorr signatures protect virtually every blockchain account today. Both rely on elliptic-curve math that Shor's algorithm breaks on a large quantum computer. Hash-based signatures avoid the known Shor attack on elliptic-curve signatures; their security still depends on hash-function assumptions and is reduced by quantum search algorithms such as Grover's.</p>
-      <div class="grid cols3">
-        <div class="card">
-          <h3><span class="ic">⛨</span> BIP 363 / SHRINCS</h3>
-          <p>Durabilis implements BIP 363 (SHRINCS v0.2.0): a hash-based, semi-stateful signature scheme from the Bitcoin BIPs process — 48-byte public keys, stateful FXMSS (548–4,615 B signatures) and stateless SLH-DSA-based paths (5,777 B), SHA-256 only, NIST category 1 security.</p>
-        </div>
-        <div class="card">
-          <h3><span class="ic">⚛</span> Hybrid dual-key wallets</h3>
-          <p>Every Durabilis wallet carries two keypairs: a secp256k1 key for BNB Chain transactions and a SHRINCS key for post-quantum authorization. The PQ key binds on-chain in the QuantumRegistry; the EC key can be rotated or sunset without touching the PQ identity.</p>
-        </div>
-        <div class="card">
-          <h3><span class="ic">◷</span> Store-then-sign state</h3>
-          <p>Stateful hash-based signatures must never reuse a one-time key. The wallet follows the BIP 363 state-management guide: the counter is durably written before signing, exhaustion is recorded, and a stateless fallback path always exists.</p>
-        </div>
+    <section id="approach">
+      <span class="pill">Application-layer scope</span>
+      <h2 style="margin-top:14px">A focused approach to quantum readiness</h2>
+      <p class="lead">Durabilis does not claim to change blockchain consensus or make ordinary EVM transactions quantum-safe. It focuses on a separate authorization layer that developers can inspect and test today.</p>
+      <div class="grid">
+        <article class="card"><h3>Hybrid wallet</h3><p>Conventional EVM keys handle chain transactions. SHRINCS keys sign application-layer challenges.</p></article>
+        <article class="card"><h3>QuantumRegistry</h3><p>Registers a 48-byte SHRINCS public key and issues nonce-bound, domain-separated challenges.</p></article>
+        <article class="card"><h3>Off-chain verification</h3><p>Services verify SHRINCS signatures outside the EVM and apply their own authorization policy.</p></article>
       </div>
-    </div>
-  </section>
-
-  <!-- ================= tokenomics ================= -->
-  <section id="tokenomics">
-    <div class="wrap">
-      <h2>Tokenomics — one billion, forever</h2>
-      <p class="lead">Durabilis mints exactly 1,000,000,000 DURA at deployment. The token contract has no owner, no mint function, and no pause: the supply is immutable from birth. Allocation below.</p>
-      <div class="grid cols2">
-        <div class="card">
-          <h3><span class="ic">◍</span> Allocation (1,000,000,000 DURA)</h3>
-          <div style="display:grid;gap:.5rem;margin-top:.8rem;">
-            <div style="display:flex;justify-content:space-between"><span>Presale (public)</span><b>30% · 300,000,000</b></div>
-            <div class="progress"><div class="fill" style="width:30%"></div></div>
-            <div style="display:flex;justify-content:space-between"><span>Liquidity (PancakeSwap)</span><b>20% · 200,000,000</b></div>
-            <div class="progress"><div class="fill" style="width:20%"></div></div>
-            <div style="display:flex;justify-content:space-between"><span>Staking & rewards</span><b>25% · 250,000,000</b></div>
-            <div class="progress"><div class="fill" style="width:25%"></div></div>
-            <div style="display:flex;justify-content:space-between"><span>Team (12-mo vest)</span><b>15% · 150,000,000</b></div>
-            <div class="progress"><div class="fill" style="width:15%"></div></div>
-            <div style="display:flex;justify-content:space-between"><span>Reserve & PQ R&D</span><b>10% · 100,000,000</b></div>
-            <div class="progress"><div class="fill" style="width:10%"></div></div>
-          </div>
-        </div>
-        <div class="card">
-          <h3><span class="ic">◈</span> Presale economics</h3>
-          <p style="margin-top:.4rem;">
-            Hard cap <b style="color:var(--txt)">200 BNB</b> · soft cap <b style="color:var(--txt)">40 BNB</b> · per-wallet cap <b style="color:var(--txt)">2 BNB</b> · min <b style="color:var(--txt)">0.01 BNB</b>.<br><br>
-            Wallets that bind a BIP 363 PQ key before claiming receive a <b style="color:var(--gold)">+12% bonus</b> at claim — the first incentive structure in the industry that rewards users for being quantum-ready.<br><br>
-            If the soft cap is missed, contributions are refunded in full; nothing is burned.
-          </p>
-        </div>
+    </section>
+    <section id="architecture">
+      <h2>How the authorization flow works</h2>
+      <p class="lead">A public-key binding is not proof of private-key possession. The wallet must sign a fresh challenge, and a verifier must check that signature.</p>
+      <div class="flow">Service requests challenge → wallet signs with SHRINCS → verifier checks signature → application applies access policy</div>
+    </section>
+    <section id="token">
+      <h2>DURA token reference</h2>
+      <p class="lead">The repository includes a fixed-supply BEP-20 reference token. It is a separate component from the post-quantum authorization flow.</p>
+      <div class="grid">
+        <article class="card"><h3>Durabilis (DURA)</h3><p>BNB Smart Chain · BEP-20</p></article>
+        <article class="card"><h3>Fixed supply</h3><p>1,000,000,000 DURA minted once at deployment. No ongoing mint function.</p></article>
+        <article class="card"><h3>Reference asset</h3><p>The token contract is independent of the wallet's SHRINCS key binding and signature verification flow.</p></article>
       </div>
-    </div>
-  </section>
-
-  <!-- ================= presale ================= -->
-  <section id="presale" class="alt">
-    <div class="wrap">
-      <h2>Presale</h2>
-      <p class="lead">Three escalating price stages. Contributions are on-chain via the audited DurabilisPresale contract on BNB Smart Chain; claims open immediately after finalization. Connect your wallet to buy.</p>
-      <div class="presale-box">
-        <div class="presale-top">
-          <span class="badge-live"><span class="dot"></span> Presale open — <span id="stage-label">Stage 1</span></span>
-          <button class="btn small" id="connect-btn">Connect Wallet</button>
-        </div>
-        <div class="stagebar">
-          <div class="stage" id="stage-1"><div class="r">2,363,445 DURA / BNB</div><div class="t">Stage 1 · first 40 BNB · ~0.4231 BNB / 1M DURA</div></div>
-          <div class="stage" id="stage-2"><div class="r">1,575,630 DURA / BNB</div><div class="t">Stage 2 · next 60 BNB · ~0.6347 BNB / 1M DURA</div></div>
-          <div class="stage" id="stage-3"><div class="r">787,815 DURA / BNB</div><div class="t">Stage 3 · last 100 BNB · ~1.2693 BNB / 1M DURA</div></div>
-        </div>
-        <div class="progress"><div class="fill" id="raise-fill"></div></div>
-        <div class="progress-row">
-          <span>Raised: <span id="raised-amount">— BNB</span> / 200 BNB hard cap</span>
-          <span>Soft cap: 40 BNB</span>
-        </div>
-        <div class="quote-row">
-          <input type="number" id="bnb-input" placeholder="BNB amount (0.01 – 2)" min="0.01" max="2" step="0.01" inputmode="decimal">
-          <div class="quote-result">
-            <div><span style="color:var(--muted);font-size:.8rem">Base allocation</span><br><span id="quote-dura">— DURA</span></div>
-            <div id="quote-bonus"></div>
-          </div>
-        </div>
-        <div class="presale-actions">
-          <button class="btn" id="buy-btn">Contribute</button>
-          <button class="btn ghost" id="claim-btn">Claim DURA</button>
-        </div>
-        <p class="note">The 300,000,000 DURA presale ceiling includes the 12% bonus. Base rates decrease at each stage (so the DURA price rises); the bonus is available in all three stages to wallets with an active QuantumRegistry binding before claim. Minimum 0.01 BNB, maximum 2 BNB per wallet, 200 BNB hard cap. Claim opens after finalization.</p>
-        <div id="tx-status"></div>
+    </section>
+    <section id="docs">
+      <h2>Documentation &amp; development</h2>
+      <p class="lead">The project is open for technical inspection, reproducible testing and independent developer feedback.</p>
+      <div class="docs">
+        <a class="doc" href="../docs/whitepaper.md">Technical whitepaper</a>
+        <a class="doc" href="../docs/presentation.md">Project overview</a>
+        <a class="doc" href="../docs/protocol.md">Protocol specification</a>
+        <a class="doc" href="../docs/security.md">Security notes</a>
+        <a class="doc" href="../docs/deployment.md">Testnet deployment guide</a>
       </div>
-    </div>
-  </section>
-
-  <!-- ================= roadmap ================= -->
-  <section id="roadmap">
-    <div class="wrap">
-      <h2>Roadmap</h2>
-      <p class="lead">From quantum research to a full PQ-native ecosystem.</p>
-      <ul class="timeline">
-        <li><b>Q1 2027 — Genesis</b><span>Token + registry + presale contracts deployed to BNB Smart Chain; presale runs; wallet v1 (CLI) with hybrid PQ keys.</span></li>
-        <li><b>Q2 2027 — Distribution</b><span>PancakeSwap liquidity listing, claim distribution, staking module launch.</span></li>
-        <li><b>Q3 2027 — PQ explorer & auth</b><span>Block explorer with off-chain SHRINCS verification; exchange-grade PQ login standard using the registry challenge flow.</span></li>
-        <li><b>Q4 2027 — Hardware & state offloading</b><span>Hardware-wallet reference integration with state commitments per the BIP 363 state guide (offloading + redundancy).</span></li>
-        <li><b>2028 — PQ-native multisig</b><span>2-of-3 and 3-of-3 SHRINCS multisig vaults with the hybrid P-521 pathway researched by the community.</span></li>
-      </ul>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <div class="fgrid">
-      <div>
-        <a class="brand" href="#top"><span class="logo"><svg aria-hidden="true"><use href="#dura-mark"/></svg></span> Durabilis</a>
-        <p style="margin-top:.8rem">Durabilis is an open-source project implementing BIP 363 (SHRINCS) for BNB Smart Chain. Nothing on this page is financial advice; participate in the presale at your own risk.</p>
-      </div>
-      <div>
-        <b style="color:var(--txt)">Project</b>
-        <a href="#technology">Technology</a>
-        <a href="#tokenomics">Tokenomics</a>
-        <a href="#roadmap">Roadmap</a>
-        <a href="#presale">Presale</a>
-      </div>
-      <div>
-        <b style="color:var(--txt)">Resources</b>
-        <a href="#" id="lnk-whitepaper">Whitepaper (PDF)</a>
-        <a href="#" id="lnk-github">Source code</a>
-        <a href="#" id="lnk-bip363">BIP 363 spec</a>
-      </div>
-    </div>
-    <div class="copy">© 2026 Durabilis Project. MIT / CC0 open-source licenses. DURA is a utility token on BNB Smart Chain with a fixed 1B supply.</div>
-  </div>
-</footer>
-
-<script>
-/* =========================================================================
-   Durabilis presale dApp — vanilla JS, no dependencies.
-   Works standalone in "demo mode" (no wallet) and live with EIP-1193
-   wallets (MetaMask / Binance Wallet / Trust) on BNB Smart Chain.
-   ========================================================================= */
-
-// ---- CONFIG (update these when deploying; see docs/deployment.md) -------
-const CONFIG = {
-  chainId: '0x38',                    // BNB Smart Chain mainnet (56)
-  chainIdNum: 56,
-  rpcUrls: ['https://bsc-dataseed.binance.org/'],
-  tokenAddress: '0x0000000000000000000000000000000000000000',  // SET ON DEPLOY
-  presaleAddress: '0x0000000000000000000000000000000000000000', // SET ON DEPLOY
-  registryAddress: '0x0000000000000000000000000000000000000000', // SET ON DEPLOY
-  hardCapBnb: 200,
-  softCapBnb: 40,
-  // Mirrors the Solidity constants: BASE_ALLOCATION / 340 * [3, 2, 1].
-  stageRates: [2363445.3781512605, 1575630.2521008403, 787815.1260504202],
-  stageCapsBnb: [40, 100, 200],
-  pqBonusBps: 1200,
-  bscscan: 'https://bscscan.com',
-};
-
-const STAGE_RATES = CONFIG.stageRates;
-const STAGE_CAPS = CONFIG.stageCapsBnb;
-
-// ---- demo state (used when no wallet is connected) -----------------------
-const demo = { raised: 27.5, contributed: 0, purchased: 0, claimed: false, pqBound: false };
-
-let account = null;
-let provider = null;
-
-const $ = (id) => document.getElementById(id);
-
-// ---- helpers --------------------------------------------------------------
-function fmt(n, d = 2) {
-  return Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
-}
-function stageFor(raised) {
-  for (let i = 0; i < STAGE_CAPS.length; i++) if (raised < STAGE_CAPS[i]) return i;
-  return 2;
-}
-function quote(bnb, raised) {
-  // walk the stage boundaries like the contract's quote()
-  let dura = 0, rem = bnb, already = raised;
-  for (let i = stageFor(raised); i < 3 && rem > 0; i++) {
-    const room = Math.max(0, STAGE_CAPS[i] - already);
-    const take = Math.min(rem, room);
-    dura += take * STAGE_RATES[i];
-    rem -= take; already += take;
-  }
-  return dura;
-}
-
-// ---- UI wiring ------------------------------------------------------------
-function updateQuote() {
-  const bnb = parseFloat($('bnb-input').value || '0');
-  const raised = demo.raised;
-  const base = quote(bnb, raised);
-  const bonus = base * CONFIG.pqBonusBps / 10000;
-  $('quote-dura').textContent = base > 0 ? `${fmt(base)} DURA` : '— DURA';
-  $('quote-bonus').textContent = base > 0
-    ? `Potential +12% PQ bonus: +${fmt(bonus)} DURA (active registry binding required before claim)`
-    : '12% PQ bonus available in all three stages for registry-bound wallets';
-}
-
-function updateStageUI() {
-  const s = stageFor(demo.raised);
-  $('stage-label').textContent = `Stage ${s + 1}`;
-  for (let i = 0; i < 3; i++) {
-    const el = $(`stage-${i + 1}`);
-    el.classList.toggle('active', i === s);
-    el.classList.toggle('done', i < s);
-  }
-  const pct = Math.min(100, demo.raised / CONFIG.hardCapBnb * 100);
-  $('raise-fill').style.width = pct + '%';
-  $('raised-amount').textContent = `${fmt(demo.raised)} BNB`;
-}
-
-// ---- wallet connect --------------------------------------------------------
-async function connectWallet() {
-  if (!window.ethereum) {
-    alert('No EIP-1193 wallet found. Install MetaMask or Binance Wallet, or keep exploring in demo mode.');
-    return;
-  }
-  try {
-    provider = window.ethereum;
-    const accs = await provider.request({ method: 'eth_requestAccounts' });
-    account = accs[0];
-    let chainId = await provider.request({ method: 'eth_chainId' });
-    if (chainId !== CONFIG.chainId) {
-      try {
-        await provider.request({
-          method: 'wallet_addEthereumChain',
-          params: [{
-            chainId: CONFIG.chainId, chainName: 'BNB Smart Chain',
-            nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
-            rpcUrls: CONFIG.rpcUrls, blockExplorerUrls: [CONFIG.bscscan],
-          }],
-        });
-        chainId = await provider.request({ method: 'eth_chainId' });
-      } catch (e) { /* user declined */ }
-    }
-    if (chainId !== CONFIG.chainId) {
-      alert(`Please switch your wallet to BNB Smart Chain (chain 56). Current: ${parseInt(chainId, 16)}`);
-    }
-    $('connect-btn').textContent = account.slice(0, 6) + '…' + account.slice(-4);
-    $('buy-btn').disabled = false;
-    $('claim-btn').disabled = false;
-    setStatus(`Wallet connected: ${account}`);
-  } catch (err) {
-    setStatus('Connection failed: ' + err.message, true);
-  }
-}
-
-function setStatus(msg, err = false) {
-  const el = $('tx-status');
-  el.textContent = msg;
-  el.className = err ? 'err' : '';
-  el.style.display = 'block';
-}
-
-// ---- minimal eth_call / eth_sendTransaction helpers ------------------------
-// selectors (keccak-256 of the signature, first 4 bytes)
-const SEL = {
-  contribute: '0xd7bb99ba',
-  claim: '0x4e71d92d',
-  refund: '0x590e1ae3',
-  totalRaised: '0xc5c4744c',
-  isBound: '0x2f37b624',
-  balanceOf: '0x70a08231',
-};
-
-async function rpc(method, params) {
-  return provider.request({ method, params });
-}
-
-async function sendTx(to, data, valueHex) {
-  const from = account;
-  const tx = { from, to, data, value: valueHex };
-  try {
-    const hash = await rpc('eth_sendTransaction', [tx]);
-    setStatus(`Transaction sent: ${hash}. Waiting for confirmation…`);
-    // poll receipt
-    for (let i = 0; i < 60; i++) {
-      await new Promise(r => setTimeout(r, 3000));
-      const rcpt = await rpc('eth_getTransactionReceipt', [hash]);
-      if (rcpt) {
-        if (rcpt.status === '0x1') {
-          setStatus(`Confirmed! <a href="${CONFIG.bscscan}/tx/${hash}" target="_blank">View on BscScan</a>`);
-        } else {
-          setStatus(`Transaction reverted: ${hash}`, true);
-        }
-        return;
-      }
-    }
-    setStatus(`Still pending: ${CONFIG.bscscan}/tx/${hash}`);
-  } catch (err) {
-    setStatus('Transaction failed: ' + (err.message || err), true);
-  }
-}
-
-// hex-encoded calldata builders
-function padUint(n) { return BigInt(n).toString(16).padStart(64, '0'); }
-function padAddr(a) { return a.toLowerCase().replace('0x', '').padStart(64, '0'); }
-function encUint256(n) { return '0x' + BigInt(n).toString(16); }
-
-async function contribute() {
-  const bnb = parseFloat($('bnb-input').value || '0');
-  if (bnb <= 0) return setStatus('Enter a BNB amount first', true);
-  if (bnb < 0.01) return setStatus('Minimum contribution is 0.01 BNB', true);
-  if (bnb > 2) return setStatus('Maximum 2 BNB per wallet', true);
-
-  if (!provider) {
-    // demo mode
-    const purchased = quote(bnb, demo.raised);
-    demo.contributed += bnb;
-    demo.purchased += purchased;
-    demo.raised += bnb;
-    updateStageUI();
-    updateQuote();
-    setStatus(`(Demo) Contribution estimate: ${fmt(purchased)} base DURA, plus a potential 12% PQ bonus. Connect a wallet for on-chain presale activity.`);
-    return;
-  }
-  await sendTx(CONFIG.presaleAddress, SEL.contribute, '0x' + BigInt(Math.round(bnb * 1e18)).toString(16));
-}
-
-async function claim() {
-  if (!provider) {
-    if (demo.contributed <= 0) return setStatus('Nothing to claim yet (demo).', true);
-    const dura = demo.purchased;
-    const bonus = demo.pqBound ? dura * 0.12 : 0;
-    demo.claimed = true;
-    setStatus(`(Demo) Claimed ${fmt(dura + bonus)} DURA${demo.pqBound ? ' (incl. +12% PQ bonus)' : ''}.`);
-    return;
-  }
-  await sendTx(CONFIG.presaleAddress, SEL.claim, '0x0');
-}
-
-// ---- wire events -----------------------------------------------------------
-$('connect-btn').addEventListener('click', connectWallet);
-$('buy-btn').addEventListener('click', contribute);
-$('claim-btn').addEventListener('click', claim);
-$('bnb-input').addEventListener('input', updateQuote);
-window.addEventListener('DOMContentLoaded', () => {
-  updateStageUI();
-  updateQuote();
-});
-</script>
+    </section>
+  </main>
+  <footer>
+    <p><strong>DURABILIS</strong> · Open-source post-quantum identity research.</p>
+    <p>Experimental reference software. Not audited production code. EVM transaction authorization remains based on the chain's existing cryptography. Do not use with significant funds.</p>
+    <a href="https://github.com/durabilisteam-lgtm/Durabilis">GitHub repository</a>
+  </footer>
+</div>
 </body>
 </html>

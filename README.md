@@ -1,66 +1,51 @@
 # Durabilis
 
-**Post-quantum authorization wallet and fixed-supply token for BNB Smart Chain.**
+**Open-source post-quantum identity and authorization research for the BNB ecosystem.**
 
-- **Name:** Durabilis · **Symbol:** DURA · **Standard:** BEP-20 (Binance Network)
-- **Total supply:** exactly **1,000,000,000 DURA** (fixed at deployment, no mint function)
-- **Post-quantum scheme:** BIP 363 — **SHRINCS** (hash-based, semi-stateful, SHA-256 only)
-- **Repository layout:** contracts (Solidity 0.8.28), wallet (Python CLI), website (presale dApp), tests, docs
+Durabilis explores an application-layer approach to post-quantum identity using SHRINCS, a hash-based signature scheme associated with BIP 363. The project combines a hybrid wallet, an on-chain public-key registry, a fixed-supply BEP-20 reference token, and reproducible developer tooling.
 
-## Project presentation
+- **Network:** BNB Smart Chain
+- **Token:** Durabilis (DURA), BEP-20, fixed supply of 1,000,000,000
+- **Post-quantum scheme:** BIP 363 / SHRINCS reference implementation
+- **Core focus:** key binding, nonce-bound challenges, off-chain signature verification, and safe signature-state management
 
-See the [English project overview](docs/presentation.md) for a concise introduction to the architecture, cryptographic scope, token design, roadmap and current limitations.
+## Project overview
+Read the [project presentation](docs/presentation.md) and [technical whitepaper](docs/whitepaper.md).
 
-## What "BIP 363 accordance" means here
+## What Durabilis does
+1. QuantumRegistry records a wallet's 48-byte SHRINCS public key and exposes a nonce-bound authorization challenge.
+2. The hybrid wallet uses its standard EVM key for chain transactions and SHRINCS for application-layer authorization.
+3. A verifier checks the SHRINCS signature off-chain. A trusted registry attestor can record the result for integrations that need an on-chain verification flag.
+4. The DURA token is a fixed-supply BEP-20 reference asset. It is not required to test the post-quantum authorization flow.
 
-BIP 363 (assigned Dec 15, 2026; draft v0.2.0) specifies SHRINCS as an
-**application-layer** post-quantum signature scheme — key generation, signing
-and verification. It deliberately does **not** (yet) define Bitcoin Script
-integration, output types, or consensus changes; those are future BIPs.
-Durabilis keeps exactly that scope and ports it to BNB Smart Chain:
-
-1. `QuantumRegistry` stores each address's 48-byte SHRINCS public key on-chain
-   (hash on-chain, raw key in events).
-2. The wallet produces SHRINCS signatures over registry challenges
-   ("durabilis-pq-auth/v1/…"), verified off-chain by any party — mirroring
-   BIP 363's application-layer model, where verification happens in wallets
-   and services rather than in consensus.
-3. Full state management follows the BIP 363 state guide: store-then-sign,
-   durable counters, exhaustion records, stateless fallback.
-
-## Wallet distribution
-
-The wallet is currently provided as source code for developers and reviewers. This repository does not publish prebuilt wallet binaries or manage downloadable wallet releases. Build and run the CLI locally by following the setup instructions below.
+Durabilis does **not** change BNB Chain consensus or make ordinary EVM transactions / BEP-20 transfers post-quantum secure.
 
 ## Quick start
+    cd wallet
+    python3 durabilis_cli.py new --file my.keystore.json
+    python3 durabilis_cli.py pq-sign --file my.keystore.json "hello quantum"
+    python3 durabilis_cli.py pq-verify <pq_pubkey_hex> <sig_hex> "hello quantum"
 
-```bash
-cd wallet
-python3 durabilis_cli.py new --file my.keystore.json
-python3 durabilis_cli.py pq-sign --file my.keystore.json "hello quantum"
-python3 durabilis_cli.py pq-verify <pq_pubkey_hex> <sig_hex> "hello quantum"
-```
+Dependencies and reproducible setup are defined in requirements.txt and package.json. On Windows 11, see [Windows setup](docs/windows-setup.md).
 
-Dependencies and reproducible setup are defined in `requirements.txt` and
-`package.json`. On Windows 11, see `docs/windows-setup.md`. Compile contracts with
-`npm install` followed by `python scripts/compile_contracts.py` (solc-js 0.8.28).
-Run the portable baseline suite with `python -m pytest -q`.
+Compile and test:
+    npm install
+    python scripts/compile_contracts.py
+    python -m pytest -q
+
+For controlled BNB Chain testnet deployment, see [deployment documentation](docs/deployment.md).
 
 ## Repository layout
-
 | Path | Contents |
 |---|---|
-| `contracts/` | `DurabilisToken.sol`, `QuantumRegistry.sol`, `DurabilisPresale.sol` + `build/` artifacts |
-| `wallet/` | `durabilis_wallet.py` (keystore, BIP 39, PQ state), `durabilis_chain.py` (RPC + PQ auth), `durabilis_cli.py`, `vendor/shrincs.py` (BIP 363 reference impl) |
-| `website/index.html` | Responsive single-file dApp with presale (wallet connect, quote, buy) |
-| `tests/` | Portable pytest baseline tests; full EVM and wallet scenario scripts are under `scripts/manual_tests/` |
-| `docs/` | whitepaper, protocol, deployment, security |
+| contracts/ | DurabilisToken.sol and QuantumRegistry.sol |
+| wallet/ | Python CLI wallet, keystore, PQ state management and SHRINCS reference implementation |
+| website/index.html | Project information and developer documentation links |
+| tests/ | Portable Python tests |
+| scripts/manual_tests/ | Local-EVM contract and wallet integration scenarios |
+| docs/ | Whitepaper, protocol, deployment and security documentation |
 
-## Status
+## Status and security
+Durabilis is experimental reference / educational software. The baseline tests do not constitute a full contract audit, wallet audit, or production-security assessment. The vendored SHRINCS implementation is demo-grade and is not constant-time.
 
-The current baseline is **reference/educational software**. The automated pytest suite currently validates the vendored SHRINCS signing and verification paths; it does not yet constitute a full contract, wallet, or production-security audit.
-
-Everything here is **reference/educational software**. The BIP 363 vendored
-implementation is the official executable spec (demo-grade, non-constant-time).
-No part of this repository is audited production code; do not use with
-significant funds.
+Do not use this software to protect significant funds. Independent cryptographic review, contract review, operational hardening and a clearly defined verifier trust model are required before production use.

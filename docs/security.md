@@ -1,98 +1,38 @@
-# Durabilis Security Notes & Threat Model
+# Durabilis Security Notes
 
-This document describes what the Durabilis reference stack defends against,
-what it deliberately does not attempt, and the operational rules required to
-keep the post-quantum properties meaningful.
+Durabilis is experimental reference / educational software. This document describes the current security boundaries and known limitations; it is not an audit report.
 
-## 1. Threat model: why quantum resistance
+## 1. Cryptographic scope
+- Ordinary BNB Smart Chain transactions continue to use the chain's existing account-signature mechanism.
+- SHRINCS is used for application-layer identity and authorization challenges.
+- SHRINCS signatures are verified off-chain. The EVM does not execute SHRINCS verification.
+- The vendored reference implementation is demo-grade and is not constant-time.
 
-**The adversary:** a future adversary with a cryptographically relevant
-quantum computer (CRQC). Shor's algorithm breaks ECDSA/secp256k1 (the EVM's
-signature scheme) in polynomial time. When such a machine exists:
+No claim is made that BNB Smart Chain consensus, DURA transfers or ordinary EVM transactions are post-quantum secure.
 
-- Every exposed secp256k1 public key can have its private key recovered.
-- Active addresses (published pubkey via tx) are at immediate risk.
-- Passive ECDSA remains unbroken until Grover-speedup collisions matter
-  (~2^64 ops for SHA-256 — still infeasible).
+## 2. Registry trust model
+The registry stores a 48-byte public-key binding and issues a nonce-bound challenge. Binding bytes alone does not prove possession of the corresponding private key.
 
-**Durabilis' mitigation:** authorization anchored in SHRINCS (BIP 363), a
-hash-based scheme whose security reduces to SHA-256 preimage resistance —
-exactly the property quantum computers affect least (Grover gives a quadratic
-speedup only: 128-bit → 64-bit quantum security, which remains unbreakable for
-the foreseeable future).
+A verifier must request a fresh challenge, validate the SHRINCS signature off-chain and apply application-specific audience, expiry, action-scope and replay-protection rules.
 
-**Important honesty:** the *transaction* layer on BNB Smart Chain still uses
-ECDSA. A CRQC adversary could forge ECDSA transactions for exposed keys —
-this is a property of the BNB Chain / EVM ecosystem itself, not of Durabilis;
-the same applies to every ERC/BEP-20 today (and to Bitcoin itself). Durabilis'
-PQ layer protects **authorization/identity flows** (registry challenges,
-service logins, PQ attestations) and is the migration scaffold for the day
-Binance itself ships PQ consensus. The QuantumRegistry additionally gives
-forward-looking key rotation: rebind a fresh PQ key at any time and old
-challenges die with the nonce.
+The registry owner can call setPQVerified for an active binding when the expected nonce and public-key hash match. This is a trusted-attestor model, not trustless on-chain verification. The registry owner is security-critical and should be governed with reviewed multisig custody and documented verifier procedures before production use.
 
-## 2. BIP 363 conformance specifics
+## 3. Stateful signing
+The stateful signing path depends on safe persistence of one-time signing state.
+- Persist state before releasing a signature.
+- Prevent rollback, cloning or concurrent reuse of the same state.
+- Protect state files against tampering and unauthorized access.
+- Back up encrypted keystore material carefully; do not duplicate live signing state across active devices.
+- Treat exhaustion records and recovery procedures as security-sensitive.
 
-- Public keys are exactly the 48-byte `pk_seed ‖ sl_root ‖ sf_root`.
-- Both signing paths are supported: stateful FXMSS and stateless SLH-DSA-based.
-- The fixed context string `ctx = "durabilis"` binds every signature to the
-  Durabilis application (BIP 363's context separation).
-- State management follows the BIP's state guide (see protocol.md §4).
-- The vendored implementation is the official executable spec from BIP 363
-  PR #2407 (v0.2.0). Known upstream caveats apply verbatim: EUF-CMA proof is
-  work-in-progress, message binding is weaker than BUFF (documented upstream),
-  and the code is non-constant-time.
+The stateless signing path has different performance and signature-size trade-offs and must not be assumed to remove all operational risk.
 
-## 3. Contract-level security
+## 4. Smart-contract scope
+The repository currently contains two contracts:
+- DurabilisToken: fixed-supply BEP-20 reference token.
+- QuantumRegistry: public-key binding, nonce, challenge and trusted-attestation registry.
 
-- **Token:** no owner, no mint, no pause, no blacklist; total supply is a
-  constant set in the constructor. Nothing to attack administratively.
-- **Registry:** `bind` only affects the caller's own entry; `pkHash` makes
-  key material integrity checkable on-chain; challenges embed per-rebind
-  nonces → replay protection.
-- **Presale:**
-  - reentrancy: state updates (purchased/ contributed) happen BEFORE the BNB
-    transfer in `refund`/`finalize` sweeps; claims zero state before transfer.
-  - `finalize` requires the soft cap and either the close time or hard cap,
-    then sweeps to the immutable `treasurySafe`.
-  - refunds return the full contribution (no fees).
-  - per-wallet (2 BNB) and hard (200 BNB) caps enforced on `contribute`; the
-    `receive()` fallback deliberately does not revert but only credits BNB
-    that satisfies all constraints.
-- **Known limitations (documented, by design):**
-  - No on-chain SHRINCS verification — a rogue `bind` can register any 48
-    bytes. The registry is a *directory*; proof of possession happens via the
-    challenge/sign/verify flow in the wallet and services. The +12% presale
-    bonus trusts `isBound`; a dishonest user could bind garbage bytes to
-    claim the bonus without holding a real PQ key. Production hardening:
-    require a PQ signature over the challenge to be presented to a
-    claim-time oracle/keeper — out of scope for the reference contracts.
-  - The presale owner key is a single EOA; use a multisig in production.
+## 5. Audit status
+The baseline tests and local-EVM scenarios are useful development checks, but they do not constitute an independent Solidity audit, cryptographic review of SHRINCS, wallet / keystore security audit, formal verification of the authorization protocol, or operational security assessment.
 
-## 4. Wallet security
-
-- Keystore: PBKDF2-HMAC-SHA256 (100k rounds) → AES-256-GCM. Password quality
-  is the user's responsibility; there is no recovery besides the mnemonic.
-- PQ state file: HMAC-SHA256 tamper-evidence; atomic replace + fsync.
-- **State reuse is the #1 operational risk** for stateful hash-based signing:
-  two different messages signed with the same counter let an observer forge.
-  The wallet enforces store-then-sign, but backups restore old counters:
-  after restoring a wallet from backup, prefer `--stateless` until you are
-  certain the state file is current. (Same rule as upstream BIP 363.)
-- The BIP 39 mnemonic holds both keys; the PQ seed is derived from it, so
-  "quantum-stealing the mnemonic" recovers everything — never share it.
-
-## 5. What we explicitly did not do
-
-- No consensus changes (impossible on Binance's chain from a third party).
-- No new address format (BEP-20 addresses stay as-is; PQ keys live in the
-  registry keyed by address).
-- No claim that DURA is quantum-proof end-to-end; the honest scope is
-  PQ *authorization* today plus a migration path.
-
-## 6. Auditing status
-
-None of this code is audited. The cryptographic core is the official BIP 363
-reference implementation (executable spec), and the contracts were tested on
-a local EVM across the full lifecycle (deploy → bind → contribute → finalize
-→ claim with bonus → refund path). Treat everything as research code.
+Do not use this software to protect significant funds or production identities.
